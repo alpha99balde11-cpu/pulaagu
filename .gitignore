@@ -1,0 +1,9 @@
+# Captures clients d'origine : servent de sources pour les visuels, pas au site
+detail/WhatsApp Image*
+detail/produit/
+
+# Fichiers système / éditeurs
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log

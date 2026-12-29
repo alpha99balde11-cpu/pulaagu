@@ -1,0 +1,759 @@
+/* =========================================================
+   PULAAGU — Compléments pour la page unique
+   Chargé après style.css : héros, bandeau de confiance,
+   fiche produit en modale, panier en ligne, barre mobile.
+   ========================================================= */
+
+/* L'en-tête injecté dans #site-header doit rester collant sur toute la page */
+#site-header {
+  display: contents;
+}
+
+/* ---------- Ancrages sous l'en-tête collant ----------
+   On utilise uniquement scroll-padding-top (et pas scroll-margin-top,
+   sinon les deux se cumulent et l'ancre s'arrête trop bas). */
+html {
+  scroll-padding-top: 78px;
+}
+
+@media (max-width: 1120px) {
+  html {
+    scroll-padding-top: 70px;
+  }
+}
+
+/* ---------- Héros : cadrage des photos carrées et premier écran ---------- */
+.hero {
+  min-height: min(880px, calc(100svh - 118px));
+}
+
+.hero__inner {
+  padding-top: clamp(36px, 4vw, 54px);
+  padding-bottom: clamp(58px, 6vw, 78px);
+}
+
+.hero__eyebrow {
+  margin-bottom: 20px;
+}
+
+.hero h1 {
+  font-size: clamp(3rem, 5.4vw, 5.1rem);
+  margin-bottom: 22px;
+}
+
+.hero__actions {
+  margin-top: 28px;
+}
+
+.hero__atouts {
+  margin-top: 28px;
+}
+
+.hero .hero__slide:nth-child(1) img {
+  object-position: 50% 46%;
+}
+
+.hero .hero__slide:nth-child(2) img {
+  object-position: 50% 46%;
+}
+
+.hero .hero__slide:nth-child(3) img {
+  object-position: 50% 48%;
+}
+
+/* ---------- Bandeau de confiance ---------- */
+.bandeau-confiance {
+  background: #0e0e13;
+  color: var(--ivoire);
+  border-top: 1px solid rgba(201, 164, 92, 0.24);
+  border-bottom: 1px solid rgba(201, 164, 92, 0.1);
+}
+
+.bandeau-confiance__grille {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.bandeau-confiance__item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 24px 22px;
+  border-left: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.bandeau-confiance__item:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+
+.bandeau-confiance__item:last-child {
+  padding-right: 0;
+}
+
+.bandeau-confiance__icone {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(201, 164, 92, 0.1);
+  border: 1px solid rgba(201, 164, 92, 0.28);
+  color: var(--or-clair);
+}
+
+.bandeau-confiance__icone svg {
+  width: 20px;
+  height: 20px;
+}
+
+.bandeau-confiance__item > span:last-child {
+  min-width: 0;
+}
+
+.bandeau-confiance__item b {
+  display: block;
+  font-family: var(--serif);
+  font-size: 1.22rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ivoire);
+}
+
+.bandeau-confiance__item small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 300;
+  color: #a9a193;
+}
+
+/* ---------- Sections de la page unique ---------- */
+.livraison-paiement {
+  margin-top: clamp(38px, 5vw, 66px);
+  align-items: start;
+}
+
+.livraison-faq {
+  margin-top: clamp(44px, 6vw, 76px);
+  max-width: 880px;
+}
+
+.livraison-faq .section__entete {
+  margin-bottom: 22px;
+}
+
+.titre-section--md {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+}
+
+#promesse .piliers {
+  margin-top: 8px;
+}
+
+/* ---------- Cartes produit : liens de fiche ---------- */
+.carte__media > a[data-ouvrir] {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.carte__ajout.est-ajoute {
+  background: var(--or);
+  color: var(--noir);
+  border-color: var(--or);
+}
+
+/* ---------- Panier en ligne ---------- */
+button.ligne-panier__img {
+  padding: 0;
+  border: 0;
+  display: block;
+  cursor: pointer;
+}
+
+button.ligne-panier__nom {
+  display: inline-block;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.panier .aucun-resultat {
+  grid-column: 1 / -1;
+}
+
+.panier__vide .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.35;
+}
+
+/* ---------- Fiche produit en modale ---------- */
+body.modale-ouverte {
+  overflow: hidden;
+}
+
+.modale {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.modale__voile {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 6, 9, 0.8);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  cursor: pointer;
+}
+
+.modale__boite {
+  position: relative;
+  z-index: 1;
+  width: min(1080px, 100%);
+  max-height: min(91vh, 920px);
+  display: flex;
+  flex-direction: column;
+  background: var(--ivoire);
+  color: var(--texte);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 40px 110px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transform: translateY(20px) scale(0.985);
+  transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.modale.est-ouverte .modale__voile {
+  opacity: 1;
+}
+
+.modale.est-ouverte .modale__boite {
+  opacity: 1;
+  transform: none;
+}
+
+.modale__fermer {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 8;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(11, 11, 15, 0.86);
+  color: var(--or-clair);
+  border: 1px solid rgba(201, 164, 92, 0.5);
+  transition: var(--transition);
+}
+
+.modale__fermer svg {
+  width: 20px;
+  height: 20px;
+}
+
+.modale__fermer:hover {
+  background: var(--or);
+  color: var(--noir);
+  border-color: var(--or);
+}
+
+.modale__defile {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.modale .fiche {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0;
+  align-items: start;
+}
+
+.modale .fiche__galerie {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  aspect-ratio: 1 / 1.06;
+  border-radius: 8px 0 0 8px;
+  background: #e8dfd0;
+}
+
+.modale .fiche__galerie:hover img {
+  transform: none;
+}
+
+.modale .fiche__infos {
+  padding: 34px 38px 36px 34px;
+}
+
+.modale .fiche__nom {
+  font-size: clamp(1.9rem, 3vw, 2.7rem);
+}
+
+.modale .fiche__desc {
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.modale .variante__options {
+  max-height: 158px;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+}
+
+.modale .fiche__achat {
+  margin-top: 24px;
+}
+
+.modale .fiche__achat .btn {
+  flex: 1 1 180px;
+  height: 50px;
+}
+
+.modale .qte {
+  height: 50px;
+}
+
+.modale .qte button {
+  height: 48px;
+}
+
+.modale .qte input {
+  height: 48px;
+}
+
+.modale .fiche__confiance {
+  margin-top: 24px;
+  padding-top: 20px;
+}
+
+.modale .fiche__details {
+  margin-top: 20px;
+}
+
+/* ---------- Barre d'action mobile ---------- */
+.barre-mobile {
+  display: none;
+}
+
+.barre-mobile__court {
+  display: none;
+}
+
+@media (max-width: 1120px) {
+  .bandeau-confiance__grille {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bandeau-confiance__item {
+    padding: 20px 22px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .bandeau-confiance__item:nth-child(-n + 2) {
+    border-top: 0;
+  }
+
+  .bandeau-confiance__item:nth-child(odd) {
+    border-left: 0;
+    padding-left: 0;
+  }
+
+  .bandeau-confiance__item:nth-child(even) {
+    padding-right: 0;
+  }
+}
+
+@media (max-width: 940px) {
+  .modale .fiche {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .modale .fiche__galerie {
+    position: relative;
+    top: auto;
+    aspect-ratio: 16 / 11;
+    max-height: 44vh;
+    border-radius: 8px 8px 0 0;
+  }
+
+  .modale .fiche__infos {
+    padding: 24px 26px 32px;
+  }
+}
+
+@media (max-width: 760px) {
+  html {
+    scroll-padding-top: 70px;
+  }
+
+  body {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Le toast passe au-dessus de la barre d'action mobile */
+  .toast {
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Héros mobile : première image + boutons visibles dès le premier écran */
+  .hero {
+    min-height: calc(100svh - 123px);
+  }
+
+  .hero__inner {
+    padding-top: clamp(40px, 12vh, 126px);
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .hero__eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.26em;
+    margin-bottom: 18px;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.35rem, 11vw, 3.4rem);
+    margin-bottom: 18px;
+  }
+
+  .hero__texte {
+    font-size: 14.5px;
+    line-height: 1.68;
+  }
+
+  .hero__actions {
+    margin-top: 26px;
+  }
+
+  .hero__atouts {
+    margin-top: 22px;
+  }
+
+  .hero__points {
+    left: auto;
+    right: 20px;
+    top: 24px;
+    bottom: auto;
+  }
+
+  .hero__slides::after {
+    background: linear-gradient(180deg, rgba(11, 11, 15, 0.82) 0%, rgba(11, 11, 15, 0.62) 30%, rgba(11, 11, 15, 0.92) 72%, #0b0b0f 100%);
+  }
+
+  .bandeau-confiance__item {
+    gap: 10px;
+    padding: 16px 12px;
+    align-items: flex-start;
+  }
+
+  .bandeau-confiance__icone {
+    width: 34px;
+    height: 34px;
+  }
+
+  .bandeau-confiance__icone svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .bandeau-confiance__item b {
+    font-size: 1.08rem;
+    line-height: 1.16;
+  }
+
+  .bandeau-confiance__item small {
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  .barre-mobile {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: rgba(9, 9, 12, 0.97);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(201, 164, 92, 0.3);
+    box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.4);
+  }
+
+  .barre-mobile__btn {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 48px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition: var(--transition);
+  }
+
+  .barre-mobile__btn svg {
+    width: 19px;
+    height: 19px;
+    flex: none;
+  }
+
+  .barre-mobile__btn--wa {
+    background: var(--or);
+    color: #120f0a;
+  }
+
+  .barre-mobile__btn--wa:active {
+    background: var(--or-clair);
+  }
+
+  .barre-mobile__btn--panier {
+    position: relative;
+    justify-content: flex-start;
+    padding: 0 14px;
+    background: rgba(201, 164, 92, 0.1);
+    border: 1px solid rgba(201, 164, 92, 0.5);
+    color: var(--or-clair);
+  }
+
+  .barre-mobile__texte {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.14;
+    text-transform: none;
+    letter-spacing: 0;
+    min-width: 0;
+  }
+
+  .barre-mobile__texte b {
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    color: var(--ivoire);
+  }
+
+  .barre-mobile__texte small {
+    font-size: 10.5px;
+    color: var(--or-clair);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 96px;
+  }
+
+  .barre-mobile .panier-compteur {
+    top: -6px;
+    right: -2px;
+  }
+
+  .modale {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .modale__boite {
+    width: 100%;
+    max-height: 94vh;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .modale__fermer {
+    top: 12px;
+    right: 12px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .modale .fiche__galerie {
+    aspect-ratio: 16 / 10;
+    max-height: 38vh;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .modale .fiche__infos {
+    padding: 20px 20px 34px;
+  }
+
+  .modale .fiche__nom {
+    font-size: clamp(1.7rem, 7vw, 2.2rem);
+  }
+
+  .modale .variante__options {
+    max-height: 132px;
+  }
+}
+
+/* Écrans mobiles courts (anciens Android) : on garde le titre et les boutons
+   visibles au-dessus de la barre d'action, sans paragraphe ni atouts. */
+@media (max-width: 760px) and (max-height: 720px) {
+  .hero__inner {
+    padding-top: 26px;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .hero__eyebrow {
+    margin-bottom: 12px;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.1rem, 9.6vw, 2.8rem);
+    margin-bottom: 20px;
+  }
+
+  .hero__texte,
+  .hero__atouts {
+    display: none;
+  }
+
+  .hero__actions {
+    margin-top: 4px;
+  }
+}
+
+/* ---------- Contact : l'e-mail long ne doit jamais élargir la page ---------- */
+.contact-carte > div {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.contact-carte p,
+.contact-carte a {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Très petits écrans (320 px) ---------- */
+@media (max-width: 360px) {
+  .header__inner {
+    gap: 8px;
+  }
+
+  .logo {
+    gap: 9px;
+  }
+
+  .logo__nom {
+    font-size: 19px;
+    letter-spacing: 0.18em;
+    margin-right: -0.18em;
+  }
+
+  .logo__sous {
+    letter-spacing: 0.24em;
+  }
+
+  .header__actions {
+    gap: 0;
+  }
+
+  .contact-carte {
+    gap: 14px;
+    padding: 20px 18px;
+  }
+
+  .contact-carte__icone {
+    width: 40px;
+    height: 40px;
+  }
+
+  .contact-carte p,
+  .contact-carte a {
+    font-size: 1.16rem;
+  }
+
+  .contact-form {
+    padding: 22px 18px;
+  }
+
+  .resume {
+    padding: 20px 16px;
+  }
+
+  .resume__total {
+    gap: 8px;
+  }
+
+  .resume__total strong {
+    font-size: 1.7rem;
+  }
+
+  .carte__nom {
+    font-size: 1.06rem;
+    overflow-wrap: anywhere;
+  }
+
+  .carte__sous {
+    overflow-wrap: anywhere;
+  }
+
+  .panier__vide {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .panier__vide .btn {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+}
+
+@media (max-width: 440px) {
+  .barre-mobile__long {
+    display: none;
+  }
+
+  .barre-mobile__court {
+    display: inline;
+  }
+
+  .bandeau-confiance__item {
+    gap: 8px;
+    padding: 14px 9px;
+  }
+
+  .bandeau-confiance__icone {
+    width: 30px;
+    height: 30px;
+  }
+
+  .bandeau-confiance__icone svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .bandeau-confiance__item b {
+    font-size: 1rem;
+  }
+
+  .bandeau-confiance__item small {
+    font-size: 10.5px;
+  }
+}

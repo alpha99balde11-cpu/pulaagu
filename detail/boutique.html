@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PULAAGU — Collection</title>
+  <meta name="robots" content="noindex">
+  <meta http-equiv="refresh" content="0; url=index.html#collection">
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body { background: #0b0b0f; color: #f7f3ec; font-family: Georgia, "Times New Roman", serif; display: grid; place-items: center; text-align: center; padding: 24px; }
+    p { font-size: 1.15rem; line-height: 1.7; }
+    a { color: #e6c98a; }
+  </style>
+  <script>
+    /* La boutique est désormais une page unique (detail/index.html) */
+    (function () {
+      var p = new URLSearchParams(location.search), out = new URLSearchParams();
+      ["cat", "q", "tri"].forEach(function (k) { if (p.get(k)) out.set(k, p.get(k)); });
+      var s = out.toString();
+      location.replace("index.html" + (s ? "?" + s : "") + "#collection");
+    })();
+  </script>
+</head>
+<body>
+  <p>La collection fait désormais partie de la page unique PULAAGU.<br><a href="index.html#collection">Voir la collection</a></p>
+</body>
+</html>
