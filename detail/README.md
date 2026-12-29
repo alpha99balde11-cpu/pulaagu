@@ -1,5 +1,7 @@
 # PULAAGU — boutique en ligne (page unique)
 
+**En ligne :** <https://alpha99balde11-cpu.github.io/pulaagu/> · **Dépôt :** <https://github.com/alpha99balde11-cpu/pulaagu>
+
 Site vitrine de la boutique **PULAAGU** : montres homme, coffrets & écrins, parfums & flacons, soins de l'homme — Conakry, Guinée.
 
 - **Une seule page qui défile** : tout est visible sans changer de page (accueil, univers, collection, maison, engagements, livraison & paiement, étapes, panier, contact).
