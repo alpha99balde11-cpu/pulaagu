@@ -66,19 +66,19 @@ Les anciennes adresses restent valables et envoient vers la page unique :
 
 Tout se trouve dans **`js/produits.js`**, en haut du fichier, dans l'objet `CONFIG`.
 
-| Réglage | Valeur provisoire (à remplacer) | Où |
+| Réglage | Valeur actuelle | Où |
 | --- | --- | --- |
-| Numéro WhatsApp | `whatsapp: "224620000000"` — format international, sans `+` ni espaces | `CONFIG.whatsapp` |
-| Numéro affiché | `whatsappAffiche: "+224 620 00 00 00"` | `CONFIG.whatsappAffiche` |
-| Numéro Orange Money | `orangeMoney: "620 00 00 00"` | `CONFIG.orangeMoney` |
-| E-mail | `contact@pulaagu.gn` | `CONFIG.email` |
+| Numéro WhatsApp | `whatsapp: "224620515293"` — format international, sans `+` ni espaces | `CONFIG.whatsapp` |
+| Numéro affiché | `whatsappAffiche: "+224 620 51 52 93"` | `CONFIG.whatsappAffiche` |
+| Numéro Orange Money | `orangeMoney: "620 51 52 93"` | `CONFIG.orangeMoney` |
+| E-mail | `contact@pulaagu.gn` (provisoire, à confirmer) | `CONFIG.email` |
 | Ville, horaires | `Conakry, Guinée`, `Lundi – Samedi · 9h – 20h` | `CONFIG.ville`, `CONFIG.horaires` |
 | Zones, frais, délais | Conakry 15 000 GNF / 24 h, Régions 45 000 GNF / 2 à 4 jours, Retrait offert / le jour même | `CONFIG.zones` |
 | Prix de vente | Prix indicatifs (de 25 000 à 349 000 GNF) | `PRODUITS`, champs `prix` et `prixBarre` |
 
 Ces valeurs alimentent automatiquement toute la page : liens WhatsApp, numéros affichés, cartes de livraison, menu des zones du panier, formulaires et messages envoyés.
 
-**⚠️ Le numéro WhatsApp provisoire est factice : remplacez-le avant toute mise en ligne**, sinon les boutons ouvriront une conversation vers un numéro inconnu.
+**À savoir** : pour changer le numéro WhatsApp ou Orange Money plus tard, modifiez uniquement ces lignes dans `CONFIG` (le numéro WhatsApp international s'écrit sans `+` ni espaces, ex. `224620515293`).
 
 ### Les zones de livraison
 
@@ -219,10 +219,10 @@ proje boutique/
 
 ## 9. Points de contrôle avant publication
 
-- [ ] Remplacer `whatsapp`, `whatsappAffiche` et `orangeMoney` dans `detail/js/produits.js`.
+- [x] Numéro WhatsApp (`224620515293`), numéro affiché (`+224 620 51 52 93`) et Orange Money (`620 51 52 93`) renseignés dans `detail/js/produits.js`.
 - [ ] Vérifier les prix et supprimer les prix barrés qui ne s'appliquent pas.
 - [ ] Valider les frais et délais de livraison (cohérence stock / provenance).
-- [ ] Remplacer l'e-mail et préciser les modalités de retrait.
+- [ ] Confirmer l'e-mail (`contact@pulaagu.gn` est provisoire) et préciser les modalités de retrait.
 - [ ] Relire la section Notre maison, la FAQ, les descriptions produits et les messages WhatsApp.
 - [ ] Remplacer les visuels provisoires par de vraies photos si disponibles (mêmes noms de fichiers).
 - [ ] Retirer les captures d'origine (`detail/WhatsApp Image…` et `detail/produit/`) du dossier mis en ligne.

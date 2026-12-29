@@ -3,8 +3,8 @@
    Pour modifier un prix, un texte ou ajouter un produit,
    c'est ICI que ça se passe (fichier unique).
 
-   ⚠️ Les coordonnées (WhatsApp, Orange Money, e-mail) sont
-   provisoires : remplacez-les par les vraies avant publication.
+   Coordonnées de la boutique : WhatsApp et Orange Money sont renseignés
+   ci-dessous ; l'e-mail reste à confirmer avant publication.
    ========================================================= */
 
 const CONFIG = {
@@ -12,12 +12,12 @@ const CONFIG = {
   baseline: "L'élégance discrète, la fierté tranquille.",
   slogan: "Maison d'élégance et d'accessoires pour homme — Conakry, Guinée.",
 
-  /* ⚠️ À REMPLACER par le vrai numéro WhatsApp de la boutique (format international sans + ni espaces) */
-  whatsapp: "224620000000",
-  whatsappAffiche: "+224 620 00 00 00",
+  /* Numéro WhatsApp de la boutique (format international sans + ni espaces) */
+  whatsapp: "224620515293",
+  whatsappAffiche: "+224 620 51 52 93",
 
-  /* ⚠️ À REMPLACER par le numéro marchand Orange Money de la boutique */
-  orangeMoney: "620 00 00 00",
+  /* Numéro marchand Orange Money de la boutique */
+  orangeMoney: "620 51 52 93",
 
   email: "contact@pulaagu.gn",
   ville: "Conakry, Guinée",
