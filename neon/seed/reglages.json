@@ -1,0 +1,30 @@
+{
+  "contact": {
+    "whatsapp": "224620515293",
+    "whatsapp_affiche": "+224 620 51 52 93",
+    "orange_money": "620 51 52 93",
+    "email": "contact@pulaagu.gn",
+    "ville": "Conakry, Guinée",
+    "horaires": "Lundi – Samedi · 9h – 20h"
+  },
+  "zones": [
+    {
+      "id": "conakry",
+      "label": "Conakry — livraison à domicile",
+      "frais": 15000,
+      "delai": "24 h"
+    },
+    {
+      "id": "regions",
+      "label": "Autres régions de Guinée",
+      "frais": 45000,
+      "delai": "2 à 4 jours"
+    },
+    {
+      "id": "retrait",
+      "label": "Retrait à Conakry (sur rendez-vous)",
+      "frais": 0,
+      "delai": "le jour même"
+    }
+  ]
+}

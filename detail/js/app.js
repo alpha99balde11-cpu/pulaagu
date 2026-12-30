@@ -1,13 +1,16 @@
 /* =========================================================
    PULAAGU — Logique de la page unique
-   Site 100 % statique : fonctionne aussi en ouvrant index.html
-   directement (file://) ou via un hébergement classique.
+   Le catalogue, les stocks, les réglages et les commandes sont
+   gérés dans la boutique en ligne (Neon — voir js/backend.js).
+   Si la boutique en ligne est injoignable (hors connexion, file://),
+   le site retombe sur le catalogue de secours (js/produits.js) et
+   la commande se fait par WhatsApp.
 
    Tout se passe sur une seule page :
    - en-tête, menu mobile et pied de page injectés ici
    - univers (catégories) + collection filtrable / recherche / tri
    - fiche produit dans une modale (au lieu d'une page)
-   - panier et commande WhatsApp dans la section #panier
+   - panier, validation de commande et confirmation dans #panier
    ========================================================= */
 (function () {
   "use strict";
@@ -26,13 +29,18 @@
     camion: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></svg>',
     bouclier: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.4-2.9 7.9-7 9.5-4.1-1.6-7-5.1-7-9.5V6l7-3z"/><path d="M9 12l2.2 2.2L15.3 10"/></svg>',
     epingle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
-    courriel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="1.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>'
+    courriel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="1.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>',
+    coche: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
   };
 
   const LOGO = '<svg class="logo__mark" viewBox="0 0 48 48" fill="none" aria-hidden="true"><circle cx="24" cy="24" r="22" stroke="currentColor" stroke-width="1.1"/><path d="M24 8.5l3.6 11.9 11.9 3.6-11.9 3.6L24 39.5l-3.6-11.9L8.5 24l11.9-3.6z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><circle cx="24" cy="24" r="3" fill="currentColor"/></svg>';
 
   const CLE_PANIER = "pulaagu_panier_v1";
+  const CLE_CLIENT = "pulaagu_client_v1";
+  const CLE_COMMANDE = "pulaagu_derniere_commande_v1";
   const PARAMS_INIT = new URLSearchParams(location.search);
+  /* "chargement" → "enligne" (boutique Neon) | "hors-ligne" (catalogue de secours) */
+  let modeBoutique = "chargement";
 
   /* ---------- Raccourcis DOM ---------- */
   function $(sel, ctx) { return (ctx || document).querySelector(sel); }
@@ -58,6 +66,43 @@
   }
   function categorieDe(id) {
     return CATEGORIES.find(function (c) { return c.id === id; });
+  }
+
+  /* ---------- Stock (affiché uniquement « En stock » / « Rupture de stock ») ---------- */
+  function stockConnu(p) {
+    return modeBoutique === "enligne" && !!p && typeof p.stock === "number";
+  }
+  function stockTotal(p) {
+    if (p.variantes && p.variantes.stocks) {
+      return p.variantes.options.reduce(function (s, o) { return s + Math.max(0, Number(p.variantes.stocks[o]) || 0); }, 0);
+    }
+    return Math.max(0, Number(p.stock) || 0);
+  }
+  function enStock(p) {
+    return !stockConnu(p) || stockTotal(p) > 0;
+  }
+  /* Quantité maximale commandable pour ce produit (ou cette option). */
+  function quantiteMax(p, variante) {
+    if (!stockConnu(p)) return 99;
+    if (p.variantes) {
+      if (!p.variantes.stocks) return 0;
+      return Math.max(0, Number(p.variantes.stocks[variante]) || 0);
+    }
+    return Math.max(0, Number(p.stock) || 0);
+  }
+  function varianteDispo(p, variante) {
+    return quantiteMax(p, variante) > 0;
+  }
+  function premiereVarianteDispo(p) {
+    if (!p.variantes) return "";
+    const dispo = p.variantes.options.find(function (o) { return varianteDispo(p, o); });
+    return dispo !== undefined ? dispo : p.variantes.options[0];
+  }
+  function badgeStock(p, court) {
+    if (!stockConnu(p)) return "";
+    const ok = enStock(p);
+    return '<span class="etat-stock ' + (ok ? "etat-stock--ok" : "etat-stock--non") + '">' +
+      '<i aria-hidden="true"></i>' + (ok ? "En stock" : (court ? "Rupture" : "Rupture de stock")) + "</span>";
   }
   function lienWhatsApp(message) {
     return "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(message);
@@ -100,12 +145,14 @@
       return brut
         .filter(function (l) { return l && trouverProduit(l.id) && Number(l.qte) > 0; })
         .map(function (l) {
-          return {
-            id: l.id,
-            variante: typeof l.variante === "string" ? l.variante : "",
-            qte: Math.min(99, Math.max(1, parseInt(l.qte, 10) || 1))
-          };
-        });
+          const p = trouverProduit(l.id);
+          const variante = typeof l.variante === "string" ? l.variante : "";
+          if (p.variantes && p.variantes.options.indexOf(variante) === -1) return null;
+          const demande = Math.min(99, Math.max(1, parseInt(l.qte, 10) || 1));
+          const max = quantiteMax(p, variante);
+          return { id: l.id, variante: variante, qte: Math.min(demande, Math.max(1, max)) };
+        })
+        .filter(Boolean);
     } catch (e) {
       return [];
     }
@@ -124,21 +171,47 @@
   function ajouterAuPanier(id, variante, qte) {
     const produit = trouverProduit(id);
     if (!produit) return;
+    if (!enStock(produit)) {
+      toast("Rupture de stock pour cet article");
+      return;
+    }
+    const v = produit.variantes ? (variante || premiereVarianteDispo(produit)) : "";
+    const max = quantiteMax(produit, v);
+    if (max <= 0) {
+      toast(produit.variantes ? "Cette option est en rupture de stock" : "Rupture de stock pour cet article");
+      return;
+    }
     const panier = lirePanier();
-    const v = variante || (produit.variantes ? produit.variantes.options[0] : "");
     const q = Math.min(99, Math.max(1, parseInt(qte, 10) || 1));
     const ligne = panier.find(function (l) { return l.id === id && l.variante === v; });
-    if (ligne) ligne.qte = Math.min(99, ligne.qte + q);
-    else panier.push({ id: id, variante: v, qte: q });
+    const avant = ligne ? ligne.qte : 0;
+    const apres = Math.min(max, avant + q);
+    if (apres <= avant) {
+      toast("Quantité maximale disponible atteinte pour cet article");
+      return;
+    }
+    if (ligne) ligne.qte = apres;
+    else panier.push({ id: id, variante: v, qte: apres });
     ecrirePanier(panier);
     toast(produit.nom + " ajouté au panier");
   }
   function modifierQte(index, delta) {
     const panier = lirePanier();
-    if (!panier[index]) return;
-    panier[index].qte += delta;
-    if (panier[index].qte < 1) panier.splice(index, 1);
-    else if (panier[index].qte > 99) panier[index].qte = 99;
+    const ligne = panier[index];
+    if (!ligne) return;
+    const p = trouverProduit(ligne.id);
+    const max = p ? quantiteMax(p, ligne.variante) : 99;
+    const avant = ligne.qte;
+    ligne.qte += delta;
+    if (ligne.qte < 1) {
+      panier.splice(index, 1);
+    } else {
+      const plafond = Math.max(1, Math.min(99, max));
+      if (ligne.qte > plafond) {
+        ligne.qte = plafond;
+        if (delta > 0 && avant >= plafond) toast("Quantité maximale disponible atteinte pour cet article");
+      }
+    }
     ecrirePanier(panier);
   }
   function supprimerLigne(index) {
@@ -179,7 +252,8 @@
     ];
     return lignes.join("\n");
   }
-  function messageCommande(panier, client) {
+  /* Secours hors-ligne : ancien message de commande par WhatsApp. */
+  function messagePanierWhatsApp(panier, client) {
     const lignes = ["Bonjour " + CONFIG.nom + " 👋", "Je souhaite passer commande :", ""];
     let total = 0;
     panier.forEach(function (l, i) {
@@ -196,12 +270,41 @@
     lignes.push("Livraison (" + zone.label + ") : " + (zone.frais ? formatPrix(zone.frais) : "offerte"));
     lignes.push("TOTAL : " + formatPrix(total + (zone.frais || 0)));
     lignes.push("");
-    lignes.push("Paiement : " + (client.paiement === "orange" ? "Orange Money" : "Espèces à la livraison"));
+    lignes.push("Paiement : " + (client.paiement === "orange_money" ? "Orange Money" : "Espèces à la livraison"));
     lignes.push("Nom : " + client.nom);
     lignes.push("Téléphone : " + client.telephone);
     lignes.push("Zone : " + zone.label);
     if (client.adresse) lignes.push("Adresse / repère : " + client.adresse);
     if (client.note) lignes.push("Note : " + client.note);
+    lignes.push("");
+    lignes.push("Merci !");
+    return lignes.join("\n");
+  }
+
+  /* Message WhatsApp prérempli après enregistrement de la commande. */
+  function messageConfirmation(cmd) {
+    const lignes = [
+      "Bonjour " + CONFIG.nom + " 👋",
+      "Je viens de passer la commande " + cmd.numero + " sur votre site :",
+      ""
+    ];
+    (cmd.lignes || []).forEach(function (l, i) {
+      lignes.push(i + 1 + ". " + l.nom_produit + (l.variante ? " (" + l.variante + ")" : ""));
+      lignes.push("   " + l.quantite + " × " + formatPrix(l.prix_unitaire) + " = " + formatPrix(l.sous_total));
+    });
+    lignes.push("");
+    lignes.push("Sous-total : " + formatPrix(cmd.sous_total));
+    lignes.push("Livraison (" + (cmd.zone_label || cmd.zone) + ") : " + (cmd.frais_livraison ? formatPrix(cmd.frais_livraison) : "offerte"));
+    lignes.push("TOTAL : " + formatPrix(cmd.total));
+    lignes.push("");
+    lignes.push("Paiement : " + (cmd.paiement === "orange_money"
+      ? "Orange Money" + (cmd.reference_paiement ? " — référence " + cmd.reference_paiement : "")
+      : "Espèces à la livraison"));
+    lignes.push("Nom : " + cmd.client_nom);
+    lignes.push("Téléphone : " + cmd.client_telephone);
+    lignes.push("Zone : " + (cmd.zone_label || cmd.zone));
+    if (cmd.adresse) lignes.push("Adresse / repère : " + cmd.adresse);
+    if (cmd.note) lignes.push("Note : " + cmd.note);
     lignes.push("");
     lignes.push("Merci !");
     return lignes.join("\n");
@@ -215,7 +318,7 @@
       '<div class="topbar">' +
         "<span>Livraison à Conakry &amp; partout en Guinée</span>" +
         '<span class="sep"></span><span>Paiement à la livraison ou Orange Money</span>' +
-        '<span class="masquer-mobile"><span class="sep"></span>Commande par WhatsApp</span>' +
+        '<span class="masquer-mobile"><span class="sep"></span>Commande en ligne sécurisée</span>' +
       "</div>" +
       '<header class="header" id="entete">' +
         '<div class="container header__inner">' +
@@ -266,8 +369,8 @@
       "</nav>" +
       '<div class="menu-mobile__pied">' +
         "<span>Conakry, Guinée · " + echapper(CONFIG.horaires) + "</span>" +
-        '<a href="#" data-lien-wa="Bonjour ' + CONFIG.nom + ' 👋" target="_blank" rel="noopener">' + echapper(CONFIG.whatsappAffiche) + "</a>" +
-        "<span>" + echapper(CONFIG.email) + "</span>" +
+        '<a href="#" data-lien-wa="Bonjour ' + CONFIG.nom + ' 👋" target="_blank" rel="noopener" data-wa-affiche>' + echapper(CONFIG.whatsappAffiche) + "</a>" +
+        '<span data-email-affiche>' + echapper(CONFIG.email) + "</span>" +
       "</div>";
     document.body.appendChild(menu);
 
@@ -452,14 +555,15 @@
 
   function carteProduit(p) {
     const cat = categorieDe(p.categorie);
+    const dispo = enStock(p);
     return (
-      '<article class="carte reveal" data-carte="' + p.id + '">' +
+      '<article class="carte reveal' + (dispo ? "" : " est-rupture") + '" data-carte="' + p.id + '">' +
         '<div class="carte__media">' +
           '<a href="#collection" data-ouvrir="' + p.id + '" aria-label="Voir la fiche : ' + echapper(p.nom) + '">' +
-            '<img src="' + p.image + '" alt="' + echapper(p.nom) + " — " + echapper(p.sousTitre) + '" loading="lazy" width="1000" height="1000">' +
+            '<img src="' + echapper(p.image) + '" alt="' + echapper(p.nom) + " — " + echapper(p.sousTitre) + '" loading="lazy" width="1000" height="1000">' +
           "</a>" +
           (p.badge ? '<span class="carte__badge">' + echapper(p.badge) + "</span>" : "") +
-          '<button class="carte__ajout" type="button" data-add="' + p.id + '" aria-label="Ajouter ' + echapper(p.nom) + ' au panier">' + ICONES.plus + "</button>" +
+          '<button class="carte__ajout" type="button" data-add="' + p.id + '"' + (dispo ? "" : " disabled") + ' aria-label="' + (dispo ? "Ajouter " + echapper(p.nom) + " au panier" : echapper(p.nom) + " — rupture de stock") + '">' + ICONES.plus + "</button>" +
         "</div>" +
         '<div class="carte__corps">' +
           '<a href="#collection" data-ouvrir="' + p.id + '" tabindex="-1">' +
@@ -469,6 +573,7 @@
             '<p class="carte__prix"><span class="prix">' + formatPrix(p.prix) + "</span>" +
               (p.prixBarre ? '<span class="prix-barre">' + formatPrix(p.prixBarre) + "</span>" : "") +
             "</p>" +
+            (stockConnu(p) ? '<p class="carte__etat">' + badgeStock(p) + "</p>" : "") +
           "</a>" +
         "</div>" +
       "</article>"
@@ -518,7 +623,9 @@
       if (etatCollection.tri === "prix-asc") liste.sort(function (a, b) { return a.prix - b.prix; });
       else if (etatCollection.tri === "prix-desc") liste.sort(function (a, b) { return b.prix - a.prix; });
       else if (etatCollection.tri === "nom") liste.sort(function (a, b) { return a.nom.localeCompare(b.nom, "fr"); });
-      else liste.sort(function (a, b) { return (b.vedette ? 1 : 0) - (a.vedette ? 1 : 0); });
+      else liste.sort(function (a, b) {
+        return ((b.vedette ? 1 : 0) - (a.vedette ? 1 : 0)) || ((enStock(b) ? 1 : 0) - (enStock(a) ? 1 : 0));
+      });
 
       grille.innerHTML = liste.length
         ? liste.map(carteProduit).join("")
@@ -575,6 +682,12 @@
 
     rendreFiltres();
     appliquer();
+
+    /* Permet de rafraîchir la grille après un changement de stock (sans re-créer les écouteurs). */
+    window.__rafraichirCollection = function () {
+      rendreFiltres();
+      appliquer();
+    };
   }
 
   /* ---------- Fiche produit (modale) ---------- */
@@ -590,10 +703,11 @@
   function contenuFiche(p) {
     const cat = categorieDe(p.categorie);
     const remise = p.prixBarre ? Math.round((1 - p.prix / p.prixBarre) * 100) : 0;
+    const achetable = enStock(p) && quantiteMax(p, p.variantes ? varianteModal : "") > 0;
     return (
       '<div class="fiche__galerie">' +
         (p.badge ? '<span class="fiche__badge">' + echapper(p.badge) + "</span>" : "") +
-        '<img src="' + p.image + '" alt="' + echapper(p.nom) + " — " + echapper(p.sousTitre) + '" width="1000" height="1000">' +
+        '<img src="' + echapper(p.image) + '" alt="' + echapper(p.nom) + " — " + echapper(p.sousTitre) + '" width="1000" height="1000">' +
       "</div>" +
       '<div class="fiche__infos">' +
         '<p class="eyebrow">' + echapper(cat ? cat.nom : "") + "</p>" +
@@ -603,21 +717,24 @@
           '<span class="prix" data-prix>' + formatPrix(p.prix) + "</span>" +
           (p.prixBarre ? '<span class="prix-barre">' + formatPrix(p.prixBarre) + '</span><span class="fiche__remise">−' + remise + " %</span>" : "") +
         "</div>" +
+        (stockConnu(p) ? '<p class="fiche__etat">' + badgeStock(p) + "</p>" : "") +
         '<p class="fiche__desc">' + echapper(p.description) + "</p>" +
         (p.variantes
           ? '<div class="variantes"><span class="variante__label">' + echapper(p.variantes.nom) + '</span><div class="variante__options">' +
-            p.variantes.options.map(function (o, i) {
-              return '<button type="button" class="variante' + (i === 0 ? " est-active" : "") + '" data-variante="' + echapper(o) + '" aria-pressed="' + (i === 0) + '">' + echapper(o) + "</button>";
+            p.variantes.options.map(function (o) {
+              const ok = varianteDispo(p, o);
+              const actif = o === varianteModal;
+              return '<button type="button" class="variante' + (actif ? " est-active" : "") + (ok ? "" : " est-rupture") + '" data-variante="' + echapper(o) + '" aria-pressed="' + actif + '"' + (ok ? "" : ' disabled title="Rupture de stock"') + ">" + echapper(o) + (ok ? "" : " · rupture") + "</button>";
             }).join("") +
             "</div></div>"
           : "") +
         '<div class="fiche__achat">' +
           '<div class="qte">' +
-            '<button type="button" data-qte="-1" aria-label="Diminuer la quantité">' + ICONES.moins + "</button>" +
-            '<input type="number" value="1" min="1" max="99" inputmode="numeric" aria-label="Quantité" data-qte-champ>' +
-            '<button type="button" data-qte="1" aria-label="Augmenter la quantité">' + ICONES.plus + "</button>" +
+            '<button type="button" data-qte="-1" aria-label="Diminuer la quantité"' + (achetable ? "" : " disabled") + ">" + ICONES.moins + "</button>" +
+            '<input type="number" value="1" min="1" max="99" inputmode="numeric" aria-label="Quantité" data-qte-champ' + (achetable ? "" : " disabled") + ">" +
+            '<button type="button" data-qte="1" aria-label="Augmenter la quantité"' + (achetable ? "" : " disabled") + ">" + ICONES.plus + "</button>" +
           "</div>" +
-          '<button type="button" class="btn btn--or" data-ajouter-fiche>' + ICONES.sac + " Ajouter au panier</button>" +
+          '<button type="button" class="btn btn--or" data-ajouter-fiche' + (achetable ? "" : " disabled") + ">" + ICONES.sac + (achetable ? " Ajouter au panier" : " Rupture de stock") + "</button>" +
         "</div>" +
         '<button type="button" class="btn btn--whatsapp btn--large" data-commander-wa style="margin-top:12px">' + ICONES.whatsapp + " Commander sur WhatsApp</button>" +
         '<ul class="fiche__confiance">' +
@@ -637,9 +754,40 @@
   }
 
   function majQteModal(v) {
-    qteModal = Math.min(99, Math.max(1, parseInt(v, 10) || 1));
+    const p = produitModal;
+    const max = p ? Math.max(1, Math.min(99, quantiteMax(p, p.variantes ? varianteModal : ""))) : 99;
+    qteModal = Math.min(max, Math.max(1, parseInt(v, 10) || 1));
     const champ = modale ? modale.querySelector("[data-qte-champ]") : null;
     if (champ) champ.value = qteModal;
+  }
+
+  /* Met à jour la fiche (option choisie, quantité max, bouton d'ajout) sans la reconstruire. */
+  function majEtatFiche() {
+    if (!modaleContenu || !produitModal) return;
+    const p = produitModal;
+    const max = quantiteMax(p, p.variantes ? varianteModal : "");
+    const possible = enStock(p) && max > 0;
+    if (possible) qteModal = Math.min(qteModal, max);
+    $$("[data-variante]", modaleContenu).forEach(function (b) {
+      const actif = b.dataset.variante === varianteModal;
+      b.classList.toggle("est-active", actif);
+      b.setAttribute("aria-pressed", String(actif));
+    });
+    const champ = modaleContenu.querySelector("[data-qte-champ]");
+    if (champ) {
+      champ.value = qteModal;
+      champ.max = String(Math.max(1, max));
+      champ.disabled = !possible;
+    }
+    $$("[data-qte]", modaleContenu).forEach(function (b) {
+      const delta = parseInt(b.dataset.qte, 10);
+      b.disabled = !possible || (delta < 0 ? qteModal <= 1 : qteModal >= max);
+    });
+    const btn = modaleContenu.querySelector("[data-ajouter-fiche]");
+    if (btn) {
+      btn.disabled = !possible;
+      btn.innerHTML = ICONES.sac + (possible ? " Ajouter au panier" : " Rupture de stock");
+    }
   }
 
   function urlAvecProduit(id) {
@@ -654,10 +802,11 @@
     const p = trouverProduit(id);
     if (!p) return;
     produitModal = p;
-    varianteModal = p.variantes ? p.variantes.options[0] : "";
+    varianteModal = p.variantes ? premiereVarianteDispo(p) : "";
     qteModal = 1;
     modaleJeton++;
     modaleContenu.innerHTML = contenuFiche(p);
+    majEtatFiche();
     dernierFocus = document.activeElement;
     modale.hidden = false;
     const sbw = window.innerWidth - document.documentElement.clientWidth;
@@ -736,17 +885,17 @@
       }
       const v = e.target.closest("[data-variante]");
       if (v) {
+        if (v.disabled) return;
         varianteModal = v.dataset.variante;
-        $$("[data-variante]", modaleContenu).forEach(function (b) {
-          const actif = b === v;
-          b.classList.toggle("est-active", actif);
-          b.setAttribute("aria-pressed", String(actif));
-        });
+        qteModal = 1;
+        majEtatFiche();
         return;
       }
       const q = e.target.closest("[data-qte]");
       if (q) {
+        if (q.disabled) return;
         majQteModal(qteModal + parseInt(q.dataset.qte, 10));
+        majEtatFiche();
         return;
       }
       if (e.target.closest("[data-ajouter-fiche]")) {
@@ -783,13 +932,111 @@
   }
 
   /* ---------- Panier (section en ligne) ---------- */
+  function lireClient() {
+    try {
+      const c = JSON.parse(localStorage.getItem(CLE_CLIENT) || "null");
+      return c && typeof c === "object" ? c : {};
+    } catch (e) { return {}; }
+  }
+  function ecrireClient(c) {
+    try { localStorage.setItem(CLE_CLIENT, JSON.stringify(c)); } catch (e) {}
+  }
+  function lireDerniereCommande() {
+    try {
+      const c = JSON.parse(localStorage.getItem(CLE_COMMANDE) || "null");
+      return c && typeof c === "object" && c.numero && Array.isArray(c.lignes) ? c : null;
+    } catch (e) { return null; }
+  }
+  function ecrireDerniereCommande(cmd) {
+    try {
+      if (cmd) localStorage.setItem(CLE_COMMANDE, JSON.stringify(cmd));
+      else localStorage.removeItem(CLE_COMMANDE);
+    } catch (e) {}
+  }
+
   function initPanier() {
     const zonePanier = $("[data-panier]");
     if (!zonePanier) return;
-    const etat = { zone: Object.keys(CONFIG.zones)[0] || "conakry", paiement: "especes" };
-    const champs = { nom: "", telephone: "", adresse: "", note: "" };
+
+    const zonesDispo = function () { return CONFIG.zones || {}; };
+    const clesZones = function () { return Object.keys(zonesDispo()); };
+    const clientMemo = lireClient();
+    const etat = { zone: clesZones()[0] || "conakry", paiement: "especes" };
+    const champs = {
+      nom: typeof clientMemo.nom === "string" ? clientMemo.nom : "",
+      telephone: typeof clientMemo.telephone === "string" ? clientMemo.telephone : "",
+      adresse: typeof clientMemo.adresse === "string" ? clientMemo.adresse : "",
+      note: "",
+      reference: ""
+    };
+    let derniereCommande = lireDerniereCommande();
+    let envoiEnCours = false;
+    let erreur = "";
+
+    function initBouton() {
+      const bouton = zonePanier.querySelector("[data-valider]");
+      if (!bouton) return;
+      const horsLigne = modeBoutique !== "enligne";
+      bouton.disabled = envoiEnCours;
+      bouton.className = "btn btn--large " + (horsLigne ? "btn--whatsapp" : "btn--or");
+      bouton.innerHTML = envoiEnCours
+        ? '<span class="attente" aria-hidden="true"></span> Envoi en cours…'
+        : horsLigne
+          ? ICONES.whatsapp + " Envoyer ma commande sur WhatsApp"
+          : "Valider ma commande";
+    }
+
+    function afficherErreur(message) {
+      erreur = message || "";
+      const alerte = zonePanier.querySelector("[data-alerte]");
+      if (!alerte) return;
+      alerte.hidden = !erreur;
+      alerte.textContent = erreur;
+    }
+
+    function lignesPanierHtml(panier) {
+      return panier.map(function (l, i) {
+        const p = trouverProduit(l.id);
+        if (!p) return "";
+        const max = quantiteMax(p, p.variantes ? l.variante : "");
+        const rupture = stockConnu(p) && max <= 0;
+        const libelleVar = l.variante
+          ? (p.variantes ? echapper(p.variantes.nom) : "Option") + " : " + echapper(l.variante)
+          : echapper(p.sousTitre);
+        return (
+          '<div class="ligne-panier' + (rupture ? " est-rupture" : "") + '">' +
+            '<button type="button" class="ligne-panier__img" data-ouvrir="' + p.id + '" aria-label="Voir la fiche : ' + echapper(p.nom) + '"><img src="' + echapper(p.image) + '" alt="' + echapper(p.nom) + '" loading="lazy"></button>' +
+            "<div>" +
+              '<button type="button" class="ligne-panier__nom" data-ouvrir="' + p.id + '">' + echapper(p.nom) + "</button>" +
+              '<p class="ligne-panier__var">' + libelleVar + "</p>" +
+              '<div class="qte">' +
+                '<button type="button" data-ligne="' + i + '" data-delta="-1" aria-label="Diminuer la quantité"' + (l.qte <= 1 || rupture ? " disabled" : "") + ">" + ICONES.moins + "</button>" +
+                '<input type="number" value="' + l.qte + '" readonly aria-label="Quantité">' +
+                '<button type="button" data-ligne="' + i + '" data-delta="1" aria-label="Augmenter la quantité"' + (rupture || (stockConnu(p) && l.qte >= max) ? " disabled" : "") + ">" + ICONES.plus + "</button>" +
+              "</div>" +
+              (stockConnu(p)
+                ? '<p class="ligne-panier__etat">' + (rupture
+                    ? '<span class="etat-stock etat-stock--non"><i aria-hidden="true"></i>Rupture de stock — retirez cet article</span>'
+                    : '<span class="etat-stock etat-stock--ok"><i aria-hidden="true"></i>En stock</span>') + "</p>"
+                : "") +
+            "</div>" +
+            '<div class="ligne-panier__droite">' +
+              '<span class="ligne-panier__total">' + formatPrix(p.prix * l.qte) + "</span>" +
+              '<button type="button" class="ligne-panier__suppr" data-suppr="' + i + '">' + ICONES.corbeille + " Retirer</button>" +
+            "</div>" +
+          "</div>"
+        );
+      }).join("");
+    }
+
+    function messageInfoOrange(total) {
+      return "Payez le montant total au numéro marchand Orange Money <b>" + echapper(CONFIG.orangeMoney) +
+        "</b> (paiement marchand), puis saisissez ci-dessous la référence de la transaction. Votre commande sera confirmée après vérification." +
+        " Montant à envoyer : <b>" + formatPrix(total) + "</b>.";
+    }
 
     function rendre() {
+      if (derniereCommande) { rendreConfirmation(); return; }
       const panier = lirePanier();
       if (!panier.length) {
         zonePanier.innerHTML =
@@ -800,45 +1047,29 @@
           "</div>";
         return;
       }
+      const cles = clesZones();
+      if (cles.indexOf(etat.zone) === -1) etat.zone = cles[0] || "";
+      const zoneActuelle = zonesDispo()[etat.zone] || { label: "", frais: 0 };
       const sousTotal = totalPanier(panier);
+      const total = sousTotal + (zoneActuelle.frais || 0);
       const nbArticles = panier.reduce(function (s, l) { return s + l.qte; }, 0);
-      const zoneActuelle = CONFIG.zones[etat.zone] || { label: "", frais: 0 };
       const frais = zoneActuelle.frais || 0;
-      const optionsZones = Object.keys(CONFIG.zones).map(function (k) {
-        const z = CONFIG.zones[k];
-        return '<option value="' + k + '"' + (k === etat.zone ? " selected" : "") + ">" + echapper(z.label) + (z.frais ? " — " + formatPrix(z.frais) : " — offert") + "</option>";
+      const optionsZones = cles.map(function (k) {
+        const z = zonesDispo()[k];
+        return '<option value="' + echapper(k) + '"' + (k === etat.zone ? " selected" : "") + ">" + echapper(z.label) + (z.frais ? " — " + formatPrix(z.frais) : " — offert") + "</option>";
       }).join("");
-
-      const lignes = panier.map(function (l, i) {
+      const enRupture = panier.some(function (l) {
         const p = trouverProduit(l.id);
-        const libelleVar = l.variante
-          ? (p.variantes ? echapper(p.variantes.nom) : "Option") + " : " + echapper(l.variante)
-          : echapper(p.sousTitre);
-        return (
-          '<div class="ligne-panier">' +
-            '<button type="button" class="ligne-panier__img" data-ouvrir="' + p.id + '" aria-label="Voir la fiche : ' + echapper(p.nom) + '"><img src="' + p.image + '" alt="' + echapper(p.nom) + '" loading="lazy"></button>' +
-            "<div>" +
-              '<button type="button" class="ligne-panier__nom" data-ouvrir="' + p.id + '">' + echapper(p.nom) + "</button>" +
-              '<p class="ligne-panier__var">' + libelleVar + "</p>" +
-              '<div class="qte">' +
-                '<button type="button" data-ligne="' + i + '" data-delta="-1" aria-label="Diminuer la quantité">' + ICONES.moins + "</button>" +
-                '<input type="number" value="' + l.qte + '" readonly aria-label="Quantité">' +
-                '<button type="button" data-ligne="' + i + '" data-delta="1" aria-label="Augmenter la quantité">' + ICONES.plus + "</button>" +
-              "</div>" +
-            "</div>" +
-            '<div class="ligne-panier__droite">' +
-              '<span class="ligne-panier__total">' + formatPrix(p.prix * l.qte) + "</span>" +
-              '<button type="button" class="ligne-panier__suppr" data-suppr="' + i + '">' + ICONES.corbeille + " Retirer</button>" +
-            "</div>" +
-          "</div>"
-        );
-      }).join("");
+        return p && stockConnu(p) && quantiteMax(p, p.variantes ? l.variante : "") <= 0;
+      });
+      const horsLigne = modeBoutique !== "enligne";
+      const om = etat.paiement === "orange_money";
 
       zonePanier.innerHTML =
         '<div class="panier__gauche">' +
           "<h2>Votre sélection</h2>" +
-          '<p style="color:var(--texte-doux);font-size:14.5px">' + nbArticles + " article" + (nbArticles > 1 ? "s" : "") + " · Vérifiez les quantités puis indiquez vos coordonnées. Nous vous répondons sur WhatsApp pour confirmer.</p>" +
-          '<div class="lignes-panier">' + lignes + "</div>" +
+          '<p style="color:var(--texte-doux);font-size:14.5px">' + nbArticles + " article" + (nbArticles > 1 ? "s" : "") + " · Vérifiez les quantités puis indiquez vos coordonnées. Vous recevrez immédiatement votre numéro de commande.</p>" +
+          '<div class="lignes-panier">' + lignesPanierHtml(panier) + "</div>" +
           '<div class="panier__actions">' +
             '<a class="lien-fleche" href="#collection">' + ICONES.flecheGauche + " Continuer mes achats</a>" +
             '<button type="button" class="ligne-panier__suppr" data-vider>Vider le panier</button>' +
@@ -846,111 +1077,232 @@
         "</div>" +
         '<aside class="resume">' +
           '<h2 class="resume__titre">Récapitulatif</h2>' +
-          '<p class="resume__sous">Commande par WhatsApp — sans paiement en ligne.</p>' +
+          '<p class="resume__sous">' + (horsLigne
+            ? "Boutique en ligne momentanément indisponible — commande par WhatsApp."
+            : "Sans paiement en ligne : espèces à la livraison ou Orange Money vérifié par nos soins.") + "</p>" +
           '<div class="resume__ligne"><span>Sous-total</span><span>' + formatPrix(sousTotal) + "</span></div>" +
           '<div class="resume__ligne"><span>Livraison <small data-zone-label style="color:var(--texte-doux);font-weight:400"> · ' + echapper(zoneActuelle.label) + "</small></span><span data-frais>" + (frais ? formatPrix(frais) : "Offerte") + "</span></div>" +
-          '<div class="resume__total"><span>Total</span><strong data-total>' + formatPrix(sousTotal + frais) + "</strong></div>" +
+          '<div class="resume__total"><span>Total</span><strong data-total>' + formatPrix(total) + "</strong></div>" +
           '<form id="form-commande" novalidate>' +
-            '<div class="champ"><label for="nom">Nom complet <span class="req">*</span></label><input id="nom" name="nom" type="text" autocomplete="name" placeholder="Ex. : Mamadou Diallo" required></div>' +
-            '<div class="champ"><label for="telephone">Téléphone / WhatsApp <span class="req">*</span></label><input id="telephone" name="telephone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+224 6XX XX XX XX" required></div>' +
+            '<div class="alerte" data-alerte role="alert"' + (erreur ? "" : " hidden") + ">" + echapper(erreur) + "</div>" +
+            '<div class="champ"><label for="nom">Nom complet <span class="req">*</span></label><input id="nom" name="nom" type="text" autocomplete="name" maxlength="120" placeholder="Ex. : Mamadou Diallo" required></div>' +
+            '<div class="champ"><label for="telephone">Téléphone / WhatsApp <span class="req">*</span></label><input id="telephone" name="telephone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="+224 6XX XX XX XX" required></div>' +
             '<div class="champ"><label for="zone">Zone de livraison <span class="req">*</span></label><select id="zone" name="zone">' + optionsZones + "</select></div>" +
-            '<div class="champ"><label for="adresse">Adresse ou point de repère</label><textarea id="adresse" name="adresse" placeholder="Quartier, rue, repère… (utile pour la livraison)"></textarea></div>' +
+            '<div class="champ"><label for="adresse">Adresse ou point de repère</label><textarea id="adresse" name="adresse" maxlength="500" placeholder="Quartier, rue, repère… (utile pour la livraison)"></textarea></div>' +
             '<span class="variante__label" style="display:block;margin-bottom:8px">Mode de paiement</span>' +
             '<div class="paiements">' +
-              '<label class="paiement"><input type="radio" name="paiement" value="especes"' + (etat.paiement === "especes" ? " checked" : "") + '><span class="paiement__puce"></span><span><b>Espèces à la livraison</b><small>Vous payez au livreur</small></span></label>' +
-              '<label class="paiement"><input type="radio" name="paiement" value="orange"' + (etat.paiement === "orange" ? " checked" : "") + '><span class="paiement__puce"></span><span><b>Orange Money</b><small>Paiement mobile</small></span></label>' +
+              '<label class="paiement"><input type="radio" name="paiement" value="especes"' + (om ? "" : " checked") + '><span class="paiement__puce"></span><span><b>Espèces à la livraison</b><small>Vous payez au livreur</small></span></label>' +
+              '<label class="paiement"><input type="radio" name="paiement" value="orange_money"' + (om ? " checked" : "") + '><span class="paiement__puce"></span><span><b>Orange Money</b><small>Vérifié par nos soins</small></span></label>' +
             "</div>" +
-            '<div class="info-orange' + (etat.paiement === "orange" ? " visible" : "") + '" data-info-orange>Après validation, vous recevrez sur WhatsApp le numéro marchand Orange Money (<b>' + echapper(CONFIG.orangeMoney) + "</b>) et les instructions. Envoyez la capture du paiement pour confirmer la commande.</div>" +
-            '<div class="champ"><label for="note">Note (optionnel)</label><textarea id="note" name="note" placeholder="Emballage cadeau, heure de livraison souhaitée…"></textarea></div>' +
-            '<button type="submit" class="btn btn--whatsapp btn--large">' + ICONES.whatsapp + " Envoyer ma commande sur WhatsApp</button>" +
-            '<p class="note-whatsapp">En cliquant, WhatsApp s\'ouvre avec votre message prêt à envoyer. Aucun paiement n\'est effectué sur ce site.</p>' +
+            '<div class="info-orange' + (om ? " visible" : "") + '" data-info-orange>' + messageInfoOrange(total) + "</div>" +
+            '<div class="champ champ--om' + (om ? " visible" : "") + '" data-champ-om><label for="reference">Référence du paiement Orange Money <span class="req">*</span></label><input id="reference" name="reference" type="text" maxlength="60" autocomplete="off" placeholder="Ex. : OM123456.789"><small class="champ__aide">Numéro ou identifiant affiché dans votre SMS de confirmation Orange Money.</small></div>' +
+            '<div class="champ"><label for="note">Note (optionnel)</label><textarea id="note" name="note" maxlength="500" placeholder="Emballage cadeau, heure de livraison souhaitée…"></textarea></div>' +
+            (enRupture ? '<div class="alerte" role="alert">Un article de votre panier est en rupture de stock. Retirez-le pour pouvoir valider votre commande.</div>' : "") +
+            '<button type="submit" data-valider class="btn btn--large"></button>' +
+            '<p class="note-whatsapp">' + (horsLigne
+              ? "WhatsApp s'ouvrira avec votre commande prête à envoyer."
+              : 'Aucun paiement n\'est encaissé sur ce site. Une question ? <a href="' + echapper(lienWhatsApp("Bonjour " + CONFIG.nom + " 👋 J'ai une question sur ma commande.")) + '" target="_blank" rel="noopener">Écrivez-nous sur WhatsApp</a>.') + "</p>" +
           "</form>" +
         "</aside>";
 
-      // Restauration des champs saisis
       Object.keys(champs).forEach(function (k) {
         const el = zonePanier.querySelector("#" + k);
         if (el) el.value = champs[k];
       });
-
-      const selectZone = zonePanier.querySelector("#zone");
-      if (selectZone) {
-        selectZone.addEventListener("change", function () {
-          etat.zone = selectZone.value;
-          majTotaux();
-        });
+      initBouton();
+      if (enRupture) {
+        const b = zonePanier.querySelector("[data-valider]");
+        if (b) b.disabled = true;
       }
-      $$('input[name="paiement"]', zonePanier).forEach(function (radio) {
-        radio.addEventListener("change", function () {
-          if (radio.checked) {
-            etat.paiement = radio.value;
-            majTotaux();
-          }
-        });
-      });
-      const form = zonePanier.querySelector("#form-commande");
-      if (form) form.addEventListener("submit", soumettre);
+    }
+
+    function rendreConfirmation() {
+      const cmd = derniereCommande;
+      const lignes = (cmd.lignes || []).map(function (l, i) {
+        return '<div class="confirmation__ligne">' +
+          '<span class="confirmation__num">' + (i + 1) + "</span>" +
+          "<span><b>" + echapper(l.nom_produit) + "</b>" + (l.variante ? " · " + echapper(l.variante) : "") + "<small>" + l.quantite + " × " + formatPrix(l.prix_unitaire) + "</small></span>" +
+          "<strong>" + formatPrix(l.sous_total) + "</strong></div>";
+      }).join("");
+      const om = cmd.paiement === "orange_money";
+      const zoneLabel = cmd.zone_label || cmd.zone;
+      const wa = lienWhatsApp(messageConfirmation(cmd));
+      const prenom = cmd.client_nom ? " " + echapper(String(cmd.client_nom).trim().split(/\s+/)[0]) : "";
+
+      zonePanier.innerHTML =
+        '<div class="confirmation" data-confirmation>' +
+          '<div class="confirmation__entete">' +
+            '<span class="confirmation__rond" aria-hidden="true">' + ICONES.coche + "</span>" +
+            '<p class="eyebrow">Commande enregistrée</p>' +
+            "<h2>Merci" + prenom + ', <em>votre commande est bien reçue.</em></h2>' +
+            '<p class="confirmation__numero">Numéro de commande <b data-numero-commande>' + echapper(cmd.numero) + "</b></p>" +
+            '<p class="confirmation__intro">Conservez ce numéro. Nous vous contactons sur WhatsApp au <b>' + echapper(cmd.client_telephone) + "</b> pour confirmer la livraison.</p>" +
+          "</div>" +
+          '<div class="confirmation__grille">' +
+            "<div>" +
+              '<h3 class="confirmation__titre">Votre commande</h3>' +
+              '<div class="confirmation__lignes">' + lignes + "</div>" +
+              '<div class="confirmation__totaux">' +
+                "<div><span>Sous-total</span><span>" + formatPrix(cmd.sous_total) + "</span></div>" +
+                "<div><span>Livraison · " + echapper(zoneLabel) + "</span><span>" + (cmd.frais_livraison ? formatPrix(cmd.frais_livraison) : "Offerte") + "</span></div>" +
+                '<div class="confirmation__total"><span>Total</span><strong>' + formatPrix(cmd.total) + "</strong></div>" +
+              "</div>" +
+            "</div>" +
+            '<aside class="confirmation__cote">' +
+              '<h3 class="confirmation__titre">Paiement &amp; livraison</h3>' +
+              '<dl class="confirmation__infos">' +
+                "<div><dt>Paiement</dt><dd>" + (om ? "Orange Money" : "Espèces à la livraison") + "</dd></div>" +
+                (om ? "<div><dt>Référence</dt><dd>" + echapper(cmd.reference_paiement || "—") + "</dd></div>" : "") +
+                "<div><dt>Statut du paiement</dt><dd>" + (om ? "En cours de vérification" : "À régler à la livraison") + "</dd></div>" +
+                "<div><dt>Zone</dt><dd>" + echapper(zoneLabel) + "</dd></div>" +
+                (cmd.adresse ? "<div><dt>Adresse</dt><dd>" + echapper(cmd.adresse) + "</dd></div>" : "") +
+                (cmd.note ? "<div><dt>Note</dt><dd>" + echapper(cmd.note) + "</dd></div>" : "") +
+              "</dl>" +
+              '<p class="confirmation__aide">' + (om
+                ? "Nous vérifions votre paiement Orange Money, puis vous confirmons la commande sur WhatsApp."
+                : "Vous réglerez en espèces au livreur. Nous vous contactons pour convenir du lieu et de l'heure.") + "</p>" +
+              '<a class="btn btn--whatsapp btn--large" href="' + echapper(wa) + '" target="_blank" rel="noopener">' + ICONES.whatsapp + " Envoyer la confirmation sur WhatsApp</a>" +
+              '<button type="button" class="btn btn--nuit btn--large" data-nouvelle-commande>Continuer mes achats</button>' +
+            "</aside>" +
+          "</div>" +
+        "</div>";
     }
 
     function majTotaux() {
       const panier = lirePanier();
       const sousTotal = totalPanier(panier);
-      const zone = CONFIG.zones[etat.zone] || { label: "", frais: 0 };
+      const zone = zonesDispo()[etat.zone] || { label: "", frais: 0 };
       const frais = zone.frais || 0;
+      const total = sousTotal + frais;
       const maj = function (sel, txt) {
         const el = zonePanier.querySelector(sel);
         if (el) el.textContent = txt;
       };
       maj("[data-frais]", frais ? formatPrix(frais) : "Offerte");
       maj("[data-zone-label]", " · " + zone.label);
-      maj("[data-total]", formatPrix(sousTotal + frais));
+      maj("[data-total]", formatPrix(total));
+      const om = etat.paiement === "orange_money";
       const info = zonePanier.querySelector("[data-info-orange]");
-      if (info) info.classList.toggle("visible", etat.paiement === "orange");
+      if (info) {
+        info.classList.toggle("visible", om);
+        if (om) info.innerHTML = messageInfoOrange(total);
+      }
+      const blocOm = zonePanier.querySelector("[data-champ-om]");
+      if (blocOm) blocOm.classList.toggle("visible", om);
     }
 
-    function soumettre(e) {
-      e.preventDefault();
+    async function soumettre(e) {
+      if (e) e.preventDefault();
+      if (envoiEnCours) return;
       const panier = lirePanier();
       if (!panier.length) { rendre(); return; }
       const nom = (champs.nom || "").trim();
       const telephone = (champs.telephone || "").trim();
       const adresse = (champs.adresse || "").trim();
       const note = (champs.note || "").trim();
-      const zone = etat.zone;
+      const reference = (champs.reference || "").trim();
+      const om = etat.paiement === "orange_money";
+      const zoneOk = !!zonesDispo()[etat.zone];
       let premier = null;
       [
         ["#nom", nom.length >= 2],
-        ["#telephone", telephone.replace(/[^0-9]/g, "").length >= 8]
+        ["#telephone", telephone.replace(/[^0-9]/g, "").length >= 8],
+        ["#reference", !om || reference.length >= 4]
       ].forEach(function (test) {
         const el = zonePanier.querySelector(test[0]);
         if (!el) return;
         el.classList.toggle("erreur", !test[1]);
         if (!test[1] && !premier) premier = el;
       });
-      if (premier) {
-        premier.focus();
-        toast("Merci de compléter votre nom et votre téléphone.");
+      if (!zoneOk) {
+        afficherErreur("Merci de choisir une zone de livraison.");
         return;
       }
-      ouvrirWhatsApp(messageCommande(panier, { nom: nom, telephone: telephone, zone: zone, paiement: etat.paiement, adresse: adresse, note: note }));
-      toast("WhatsApp s'ouvre avec votre commande…");
+      if (premier) {
+        premier.focus();
+        afficherErreur(om && premier.id === "reference"
+          ? "Merci d'indiquer la référence de votre paiement Orange Money."
+          : "Merci de compléter votre nom et votre téléphone.");
+        return;
+      }
+      if (panier.some(function (l) {
+        const p = trouverProduit(l.id);
+        return p && stockConnu(p) && quantiteMax(p, p.variantes ? l.variante : "") <= 0;
+      })) {
+        afficherErreur("Un article de votre panier est en rupture de stock. Retirez-le pour continuer.");
+        return;
+      }
+      ecrireClient({ nom: nom, telephone: telephone, adresse: adresse });
+
+      if (modeBoutique !== "enligne" || !window.PulaaguAPI) {
+        ouvrirWhatsApp(messagePanierWhatsApp(panier, { nom: nom, telephone: telephone, zone: etat.zone, paiement: etat.paiement, adresse: adresse, note: note }));
+        toast("WhatsApp s'ouvre avec votre commande…");
+        return;
+      }
+
+      afficherErreur("");
+      envoiEnCours = true;
+      initBouton();
+      try {
+        const cmd = await window.PulaaguAPI.creerCommande(
+          {
+            client_nom: nom,
+            client_telephone: telephone,
+            zone: etat.zone,
+            adresse: adresse,
+            note: note,
+            paiement: etat.paiement,
+            reference_paiement: om ? reference : ""
+          },
+          panier.map(function (l) { return { produit_id: l.id, variante: l.variante || "", quantite: l.qte }; })
+        );
+        envoiEnCours = false;
+        derniereCommande = cmd;
+        ecrireDerniereCommande(cmd);
+        champs.note = "";
+        champs.reference = "";
+        ecrirePanier([]);
+        toast("Commande " + cmd.numero + " enregistrée");
+        if (typeof window.__rafraichirCatalogue === "function") window.__rafraichirCatalogue();
+      } catch (err) {
+        envoiEnCours = false;
+        let message = err && err.message ? String(err.message) : "";
+        if (!message || /failed to fetch|network|load failed|delai|fetch/i.test(message)) {
+          message = "Connexion impossible pour le moment. Vérifiez votre réseau puis réessayez, ou commandez sur WhatsApp.";
+        }
+        erreur = message;
+        rendre();
+        afficherErreur(message);
+        if (typeof window.__rafraichirCatalogue === "function") window.__rafraichirCatalogue();
+      }
     }
 
     zonePanier.addEventListener("click", function (e) {
       const d = e.target.closest("[data-delta]");
       if (d) {
+        if (d.disabled) return;
         modifierQte(parseInt(d.dataset.ligne, 10), parseInt(d.dataset.delta, 10));
         return;
       }
       const s = e.target.closest("[data-suppr]");
       if (s) {
+        erreur = "";
         supprimerLigne(parseInt(s.dataset.suppr, 10));
         toast("Article retiré du panier");
         return;
       }
       if (e.target.closest("[data-vider]")) {
+        erreur = "";
         ecrirePanier([]);
         toast("Panier vidé");
+        return;
+      }
+      if (e.target.closest("[data-nouvelle-commande]")) {
+        derniereCommande = null;
+        ecrireDerniereCommande(null);
+        etat.paiement = "especes";
+        erreur = "";
+        rendre();
       }
     });
     zonePanier.addEventListener("input", function (e) {
@@ -958,6 +1310,31 @@
       if (t && t.id && Object.prototype.hasOwnProperty.call(champs, t.id)) {
         champs[t.id] = t.value;
         t.classList.remove("erreur");
+        if (erreur) afficherErreur("");
+      }
+    });
+    zonePanier.addEventListener("change", function (e) {
+      const t = e.target;
+      if (!t) return;
+      if (t.id === "zone") {
+        etat.zone = t.value;
+        majTotaux();
+        return;
+      }
+      if (t.name === "paiement" && t.checked) {
+        etat.paiement = t.value;
+        if (etat.paiement !== "orange_money" && champs.reference) {
+          champs.reference = "";
+          const ref = zonePanier.querySelector("#reference");
+          if (ref) { ref.value = ""; ref.classList.remove("erreur"); }
+        }
+        majTotaux();
+      }
+    });
+    zonePanier.addEventListener("submit", function (e) {
+      if (e.target && e.target.id === "form-commande") {
+        e.preventDefault();
+        soumettre();
       }
     });
 
@@ -1076,6 +1453,58 @@
     }
   });
 
+  /* ---------- Chargement de la boutique en ligne (Neon) ---------- */
+  function appliquerReglages(boutique) {
+    const c = (boutique && boutique.contact) || {};
+    if (c.whatsapp) CONFIG.whatsapp = String(c.whatsapp);
+    if (c.whatsapp_affiche) CONFIG.whatsappAffiche = String(c.whatsapp_affiche);
+    if (c.orange_money) CONFIG.orangeMoney = String(c.orange_money);
+    if (c.email) CONFIG.email = String(c.email);
+    if (c.ville) CONFIG.ville = String(c.ville);
+    if (c.horaires) CONFIG.horaires = String(c.horaires);
+    if (boutique && boutique.zones && Object.keys(boutique.zones).length) CONFIG.zones = boutique.zones;
+  }
+  function remplacerCatalogue(produits) {
+    PRODUITS.length = 0;
+    (produits || []).forEach(function (p) { PRODUITS.push(p); });
+  }
+  function rafraichirAffichage() {
+    initAffiches();
+    initCategories();
+    observerReveal();
+    if (typeof window.__rafraichirCollection === "function") window.__rafraichirCollection();
+    if (typeof window.__rafraichirPanier === "function") window.__rafraichirPanier();
+    majCompteur();
+    if (modale && !modale.hidden && produitModal) {
+      const frais = trouverProduit(produitModal.id);
+      if (!frais) { fermerModale(); return; }
+      produitModal = frais;
+      if (frais.variantes) {
+        if (frais.variantes.options.indexOf(varianteModal) === -1 || !varianteDispo(frais, varianteModal)) {
+          varianteModal = premiereVarianteDispo(frais);
+        }
+      } else {
+        varianteModal = "";
+      }
+      qteModal = Math.max(1, Math.min(qteModal, Math.max(1, quantiteMax(frais, varianteModal))));
+      modaleContenu.innerHTML = contenuFiche(frais);
+      majEtatFiche();
+    }
+  }
+  function appliquerBoutique(boutique) {
+    appliquerReglages(boutique);
+    remplacerCatalogue(boutique.produits);
+    modeBoutique = "enligne";
+    rafraichirAffichage();
+  }
+  async function rafraichirCatalogue() {
+    if (!window.PulaaguAPI || !/^https?:$/.test(location.protocol)) return;
+    try {
+      const b = await window.PulaaguAPI.chargerBoutique();
+      appliquerBoutique(b);
+    } catch (e) {}
+  }
+
   /* ---------- Démarrage ---------- */
   rendreEntete();
   rendreMenuMobile();
@@ -1092,4 +1521,22 @@
   initReveal();
   initScrollSpy();
   majCompteur();
+
+  window.__rafraichirCatalogue = rafraichirCatalogue;
+  (async function chargerBoutiqueEnLigne() {
+    if (!window.PulaaguAPI || !/^https?:$/.test(location.protocol)) {
+      modeBoutique = "hors-ligne";
+      if (typeof window.__rafraichirPanier === "function") window.__rafraichirPanier();
+      return;
+    }
+    try {
+      const boutique = await window.PulaaguAPI.chargerBoutique();
+      appliquerBoutique(boutique);
+      if (PARAMS_INIT.get("produit") && modale && modale.hidden) initDeepLink();
+    } catch (e) {
+      modeBoutique = "hors-ligne";
+      if (typeof window.__rafraichirPanier === "function") window.__rafraichirPanier();
+      toast("Boutique en ligne momentanément indisponible — commande par WhatsApp.");
+    }
+  })();
 })();

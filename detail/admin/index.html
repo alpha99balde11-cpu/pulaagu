@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PULAAGU — Administration</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b0b0f">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/boutique.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin-corps">
+
+<header class="admin-top" id="admin-top" hidden>
+  <div class="admin-top__inner">
+    <a class="admin-logo" href="../index.html">
+      <span class="admin-logo__nom">PULAAGU</span>
+      <span class="admin-logo__sous">Administration</span>
+    </a>
+    <div class="admin-top__droite">
+      <a class="admin-lien" href="../index.html" target="_blank" rel="noopener"><span class="admin-lien__long">Voir la boutique</span><span class="admin-lien__court">Boutique</span></a>
+      <span class="admin-user" data-admin-email></span>
+      <button type="button" class="btn btn--sm btn--contour admin-deconnexion" data-action="deconnexion">Déconnexion</button>
+    </div>
+  </div>
+</header>
+
+<!-- =====================================================
+     CONNEXION
+     ===================================================== -->
+<section class="admin-login" id="vue-connexion">
+  <div class="admin-login__carte">
+    <p class="admin-login__eyebrow">PULAAGU · Espace privé</p>
+    <h1 class="admin-login__titre">Administration <em>de la boutique</em></h1>
+    <p class="admin-login__intro">Connectez-vous pour suivre les commandes, gérer les produits et les stocks, et ajuster les réglages de la boutique.</p>
+    <form id="form-connexion" novalidate autocomplete="on">
+      <div class="alerte" data-login-erreur role="alert" hidden></div>
+      <div class="champ">
+        <label for="admin-email">Adresse e-mail</label>
+        <input id="admin-email" name="email" type="email" autocomplete="username" inputmode="email" placeholder="vous@exemple.com" required>
+      </div>
+      <div class="champ">
+        <label for="admin-mdp">Mot de passe</label>
+        <input id="admin-mdp" name="password" type="password" autocomplete="current-password" placeholder="••••••••••" required>
+      </div>
+      <button type="submit" class="btn btn--or btn--large" data-connexion-btn>Se connecter</button>
+    </form>
+    <p class="admin-login__aide">Mot de passe oublié ? Contactez la personne qui gère le compte administrateur (fichier <code>ADMIN-LOGIN.local.txt</code> sur l'ordinateur de la boutique).</p>
+    <a class="admin-login__retour" href="../index.html">← Retour à la boutique</a>
+  </div>
+</section>
+
+<!-- =====================================================
+     APPLICATION
+     ===================================================== -->
+<div id="vue-admin" hidden>
+  <nav class="admin-onglets" id="admin-onglets" aria-label="Sections de l'administration"></nav>
+  <main class="admin-contenu" id="admin-contenu">
+    <div class="admin-chargement"><span class="attente" aria-hidden="true"></span> Chargement de l'administration…</div>
+  </main>
+</div>
+
+<!-- Modale produit -->
+<div class="admin-modale" id="admin-modale" hidden>
+  <div class="admin-modale__voile" data-fermer-admin-modale></div>
+  <div class="admin-modale__boite" role="dialog" aria-modal="true" aria-labelledby="admin-modale-titre">
+    <button type="button" class="admin-modale__fermer" data-fermer-admin-modale aria-label="Fermer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="admin-modale__defile" id="admin-modale-contenu"></div>
+  </div>
+</div>
+
+<script src="../js/backend.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

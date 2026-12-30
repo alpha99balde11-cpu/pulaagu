@@ -1,8 +1,18 @@
-# Captures clients d'origine : servent de sources pour les visuels, pas au site
+# Dépendances et fichiers locaux (ne doivent jamais être publiés)
+node_modules/
+.neon
+.env
+.env.local
+.env.*.local
+
+# Identifiants admin générés localement
+ADMIN-LOGIN.local.txt
+
+# Captures clients d'origine (ne pas publier)
 detail/WhatsApp Image*
 detail/produit/
 
-# Fichiers système / éditeurs
+# Divers système
 Thumbs.db
 Desktop.ini
 .DS_Store
