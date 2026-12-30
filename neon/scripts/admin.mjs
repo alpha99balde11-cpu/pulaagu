@@ -83,6 +83,8 @@ try {
        on conflict (user_id) do update set email = excluded.email`,
       [userId, email]
     );
+    // Rôle technique Neon Auth requis pour gérer les comptes depuis l'admin.
+    await client.query(`update neon_auth."user" set role = 'admin' where id = $1::uuid`, [userId]);
     // S'assure qu'il n'y a pas d'autres administrateurs non voulus.
     const autres = await client.query("select email from public.administrateurs where user_id <> $1", [userId]);
 
@@ -96,7 +98,7 @@ try {
         "Mot de passe : " + motDePasse,
         "Identifiant utilisateur : " + userId,
         "",
-        "Pour changer le mot de passe : espace Neon Console → Auth → utilisateurs, ou recréer le compte."
+        "Pour changer le mot de passe : espace admin → onglet Comptes → « Changer mon mot de passe »."
       ].join("\r\n") + "\r\n",
       { encoding: "utf8", mode: 0o600 }
     );
@@ -104,9 +106,9 @@ try {
     console.log("Identifiants enregistrés dans ADMIN-LOGIN.local.txt (ignoré par git).");
   } else if (commande === "list") {
     const r = await client.query(
-      `select a.user_id, a.email, a.cree_le, u.email as email_auth, u.name
+      `select a.user_id, a.email, a.cree_le, u.email as email_auth, u.name, u.role
        from public.administrateurs a
-       left join neon_auth."user" u on u.id = a.user_id
+       left join neon_auth."user" u on u.id::text = a.user_id
        order by a.cree_le`
     );
     console.log(JSON.stringify(r.rows, null, 2));
@@ -118,10 +120,15 @@ try {
       `insert into public.administrateurs (user_id, email) values ($1, $2) on conflict (user_id) do nothing`,
       [r.rows[0].id, email]
     );
+    await client.query(`update neon_auth."user" set role = 'admin' where id = $1::uuid`, [r.rows[0].id]);
     console.log("Administrateur ajouté :", email);
   } else if (commande === "demote") {
     const email = (arg1 || "").trim().toLowerCase();
+    const avant = await client.query("select user_id from public.administrateurs where lower(email) = $1", [email]);
     const r = await client.query("delete from public.administrateurs where lower(email) = $1", [email]);
+    for (const ligne of avant.rows) {
+      await client.query(`update neon_auth."user" set role = 'user' where id = $1::uuid`, [ligne.user_id]);
+    }
     console.log("Administrateurs retirés :", r.rowCount);
   } else {
     console.error("Commande inconnue. Utilisez : create | list | promote | demote");

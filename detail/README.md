@@ -61,6 +61,7 @@ Fichiers SQL de référence (à exécuter dans l'ordre) :
 
 - `neon/sql/001_schema.sql` : tables, index, triggers, RLS, fonctions de commande.
 - `neon/sql/002_facture.sql` : colonnes de remise et fonction d'ajustement de facture.
+- `neon/sql/003_comptes.sql` : gestion des comptes administrateurs (`promouvoir_admin`, `retirer_admin`).
 
 | Élément | Rôle |
 | --- | --- |
@@ -74,6 +75,8 @@ Fichiers SQL de référence (à exécuter dans l'ordre) :
 | `public.changer_statut_commande(p_id, p_statut)` | Fonction admin : change le statut ; annuler remet le stock, réactiver le reprend si disponible |
 | `public.changer_paiement_commande(p_id, p_statut)` | Fonction admin : change uniquement le statut de paiement |
 | `public.modifier_facture_commande(p_id, p_lignes, p_frais_livraison, p_remise, p_remise_note)` | Fonction admin : ajuste prix unitaires, remise, motif et frais ; recalcule sous-total et total |
+| `public.promouvoir_admin(p_email)` | Fonction admin : inscrit un compte Neon Auth existant comme administrateur (row + rôle Neon Auth `admin`) |
+| `public.retirer_admin(p_user_id)` | Fonction admin : retire les droits d'administrateur d'un autre compte (le compte Neon Auth est conservé, rôle repassé à `user`) |
 
 **Statuts de commande :** `nouvelle`, `confirmee`, `expediee`, `livree`, `annulee`.
 **Statuts de paiement :** `non_paye`, `a_verifier`, `paye`, `refuse`.
@@ -82,6 +85,8 @@ Fichiers SQL de référence (à exécuter dans l'ordre) :
 
 - La Data API expose le rôle `anonymous` (lecture du catalogue et des réglages, appel de `creer_commande` uniquement). Toute modification du catalogue, des réglages ou des commandes exige un jeton `authenticated`.
 - L'administration ne se fie pas au seul rôle `authenticated` : **RLS** et fonctions vérifient `public.est_admin()` (présence de l'utilisateur dans `public.administrateurs`). Un compte créé via l'inscription publique de Neon Auth n'a donc **aucun droit** sur la boutique.
+- Les comptes administrateurs sont gérés depuis l'onglet **Comptes** de l'admin : créer un compte (Neon Auth + row), donner les droits à un compte existant, réinitialiser un mot de passe, retirer les droits, supprimer un compte. Le rôle Neon Auth `admin` (requis pour les opérations `/admin/*`) est synchronisé par les fonctions `promouvoir_admin` / `retirer_admin` ; `npm run admin -- create|promote|demote` fait la même chose côté ligne de commande.
+- On ne peut pas retirer ses propres droits ni supprimer son propre compte depuis l'interface : demandez à un autre administrateur.
 - La page d'administration (`detail/admin/`) n'est pas secrète en soi : elle n'affiche rien sans connexion. Les mots de passe et le fichier `.env.local` ne sont **jamais** dans le dépôt (`.gitignore`).
 - L'admin se connecte avec e-mail + mot de passe (Neon Auth, session par cookie `HttpOnly`). Le jeton d'accès à la Data API est renouvelé automatiquement toutes les 12 minutes environ.
 
@@ -105,6 +110,11 @@ Fichiers SQL de référence (à exécuter dans l'ordre) :
 | **Commandes** | Filtrer par statut, rechercher (numéro, client, téléphone, article), voir les lignes et les totaux, changer le statut, changer le paiement, « Marquer payé », **Ajuster la facture**, **Envoyer la facture** par WhatsApp, appeler le client |
 | **Produits & stocks** | Rechercher, créer (`+ Nouveau produit`), modifier, désactiver/réactiver, supprimer ; gérer les coloris et leur stock ; champ Photo par URL avec aperçu |
 | **Réglages** | Coordonnées (WhatsApp, WhatsApp affiché, Orange Money, e-mail, ville, horaires) et zones de livraison (identifiant, libellé, frais en GNF, délai) |
+| **Comptes** | Créer un compte administrateur, donner/retraiter les droits à un compte existant, réinitialiser un mot de passe (autre compte), supprimer un compte, changer son propre mot de passe |
+
+### Comptes administrateurs (onglet Comptes)
+
+Le compte administrateur actuel peut créer de nouveaux comptes, donner les droits à un compte Neon Auth existant, réinitialiser le mot de passe d'un autre administrateur (ses sessions sont fermées), retirer les droits d'un autre compte, supprimer un compte, et changer son propre mot de passe. Seul l'administrateur actuel voit les boutons « Retirer les droits » / « Supprimer le compte » sur les autres comptes.
 
 ### Ajuster la facture (négociation)
 
@@ -152,6 +162,7 @@ npm install
 # Exécuter un fichier SQL (ou du SQL envoyé sur l'entrée standard)
 npm run sql -- neon/sql/001_schema.sql
 npm run sql -- neon/sql/002_facture.sql
+npm run sql -- neon/sql/003_comptes.sql
 
 # Remplir / mettre à jour le catalogue et les réglages depuis neon/seed/*.json
 npm run seed
@@ -202,7 +213,8 @@ proje boutique/
 ├─ neon/
 │  ├─ sql/
 │  │  ├─ 001_schema.sql       Schéma complet (tables, RLS, fonctions commande/stock/paiement)
-│  │  └─ 002_facture.sql      Remise et modification de facture (fonction modifier_facture_commande)
+│  │  ├─ 002_facture.sql      Remise et modification de facture (fonction modifier_facture_commande)
+│  │  └─ 003_comptes.sql      Gestion des comptes administrateurs (promouvoir_admin / retirer_admin)
 │  ├─ scripts/
 │  │  ├─ sql.mjs              Exécute un fichier SQL sur la base
 │  │  ├─ seed.mjs             Remplit le catalogue et les réglages
@@ -216,7 +228,7 @@ proje boutique/
 │  ├─ admin/
 │  │  ├─ index.html           ⭐ Administration (connexion + application)
 │  │  ├─ admin.css            Styles de l'administration
-│  │  └─ admin.js             Logique : auth, commandes, factures, produits, réglages
+│  │  └─ admin.js             Logique : auth, commandes, factures, comptes, produits, réglages
 │  ├─ css/
 │  │  ├─ style.css            Styles de base (thème noir, or, ivoire, sable)
 │  │  ├─ boutique.css         Ajouts : stock/rupture, confirmation, alerte, panier

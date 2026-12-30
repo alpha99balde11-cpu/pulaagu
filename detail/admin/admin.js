@@ -106,6 +106,7 @@
   let minuteurJeton = null;
   let editionProduit = null; /* { mode: "creation"|"edition", id, variantesInitiales: [{id}] } */
   let editionFacture = null; /* { id } : commande dont la facture est en cours d'ajustement */
+  let reinitialisationMdp = null; /* { id, email } : admin dont le mot de passe est réinitialisé */
 
   const etat = {
     onglet: "tableau",
@@ -114,6 +115,7 @@
     produits: [],
     variantes: [],
     reglages: {},
+    administrateurs: [],
     filtreStatut: "tous",
     rechercheCommande: "",
     rechercheProduit: "",
@@ -347,6 +349,7 @@
     etat.produits = [];
     etat.variantes = [];
     etat.reglages = {};
+    etat.administrateurs = [];
     afficherConnexion("");
   }
 
@@ -381,7 +384,8 @@
       apiListe("/lignes_commande?select=*&order=id.asc", 0),
       apiListe("/produits?select=*&order=ordre.asc", 1),
       apiListe("/variantes?select=*&order=ordre.asc,id.asc", 1),
-      apiListe("/reglages?select=*", 1)
+      apiListe("/reglages?select=*", 1),
+      apiListe("/administrateurs?select=*&order=cree_le.asc", 1)
     ]);
     etat.commandes = Array.isArray(resultats[0]) ? resultats[0] : [];
     etat.lignes = Array.isArray(resultats[1]) ? resultats[1] : [];
@@ -398,6 +402,7 @@
     (Array.isArray(resultats[4]) ? resultats[4] : []).forEach(function (r) {
       etat.reglages[r.cle] = r.valeur;
     });
+    etat.administrateurs = Array.isArray(resultats[5]) ? resultats[5] : [];
     etat.pret = true;
   }
 
@@ -440,7 +445,8 @@
     { id: "tableau", nom: "Tableau de bord" },
     { id: "commandes", nom: "Commandes" },
     { id: "produits", nom: "Produits & stocks" },
-    { id: "reglages", nom: "Réglages" }
+    { id: "reglages", nom: "Réglages" },
+    { id: "comptes", nom: "Comptes" }
   ];
 
   function rendreOnglets() {
@@ -468,6 +474,7 @@
     if (etat.onglet === "tableau") rendreTableau();
     else if (etat.onglet === "commandes") rendreCommandes();
     else if (etat.onglet === "produits") rendreProduits();
+    else if (etat.onglet === "comptes") rendreComptes();
     else rendreReglages();
   }
 
@@ -1038,6 +1045,7 @@
     if (contenu) contenu.innerHTML = "";
     editionProduit = null;
     editionFacture = null;
+    reinitialisationMdp = null;
   }
 
   function ligneVarianteHtml(v) {
@@ -1463,6 +1471,402 @@
     }
   }
 
+  /* ---------- Comptes administrateurs ---------- */
+  function afficherErreurFormulaire(form, message) {
+    const alerte = form ? $("[data-form-erreur]", form) : null;
+    if (!alerte) return;
+    alerte.hidden = !message;
+    alerte.textContent = message || "";
+    if (message && alerte.scrollIntoView) alerte.scrollIntoView({ block: "nearest" });
+  }
+
+  /* Appel aux opérations de compte Neon Auth (/admin/*), avec la session en cours. */
+  async function appelAdminAuth(chemin, corps) {
+    const reponse = await fetch(AUTH + chemin, {
+      method: "POST",
+      credentials: "include",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify(corps || {})
+    });
+    let json = null;
+    try { json = await reponse.json(); } catch (e) {}
+    if (!reponse.ok) {
+      const code = (json && (json.code || json.error && json.error.code)) || "";
+      let message = decoderErreur(json, "");
+      if (reponse.status === 401 || reponse.status === 403) {
+        message = "Action réservée aux administrateurs. Si votre session a expiré, reconnectez-vous.";
+      }
+      const err = new Error(message || "Action impossible.");
+      err.code = code;
+      err.statut = reponse.status;
+      throw err;
+    }
+    return json;
+  }
+
+  function traduireErreurCompte(err) {
+    const code = String((err && err.code) || "");
+    const msg = String((err && err.message) || "");
+    const tout = code + " " + msg;
+    if (/USER_ALREADY_EXISTS|already exists/i.test(tout)) {
+      return "Un compte existe déjà avec cet e-mail. Utilisez « Donner les droits à un compte existant » pour l'ajouter comme administrateur, ou réinitialisez son mot de passe.";
+    }
+    if (/PASSWORD_TOO_SHORT|too short/i.test(tout)) {
+      return "Le mot de passe doit contenir au moins 8 caractères.";
+    }
+    if (/INVALID_PASSWORD|Invalid password/i.test(tout)) {
+      return "Mot de passe actuel incorrect.";
+    }
+    if (/INVALID_EMAIL|invalid email/i.test(tout)) {
+      return "L'adresse e-mail n'est pas valide.";
+    }
+    if (/failed to fetch|network|load failed/i.test(msg)) {
+      return "Connexion impossible. Vérifiez votre réseau puis réessayez.";
+    }
+    return msg || "Action impossible.";
+  }
+
+  function genererMotDePasse(cible) {
+    const champ = cible ? document.getElementById(cible) : null;
+    if (!champ) return;
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    const octets = new Uint8Array(16);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(octets);
+    } else {
+      for (let i = 0; i < octets.length; i++) octets[i] = Math.floor(Math.random() * 256);
+    }
+    let mdp = "";
+    for (let i = 0; i < octets.length; i++) {
+      if (i === 4 || i === 9 || i === 14) mdp += "-";
+      mdp += alphabet.charAt(octets[i] % alphabet.length);
+    }
+    champ.value = mdp;
+    try { champ.focus(); champ.select(); } catch (e) {}
+  }
+
+  /* Recharge uniquement la liste des administrateurs (plus rapide qu'un rechargement complet). */
+  async function rechargerComptes() {
+    const liste = await apiListe("/administrateurs?select=*&order=cree_le.asc", 1);
+    etat.administrateurs = Array.isArray(liste) ? liste : [];
+    if (etat.onglet === "comptes") rendreComptes();
+  }
+
+  function rendreComptes() {
+    const cible = $("#admin-contenu");
+    const moi = (utilisateur && utilisateur.id) || "";
+    const liste = etat.administrateurs.slice().sort(function (a, b) {
+      if (a.user_id === moi) return -1;
+      if (b.user_id === moi) return 1;
+      return String(a.email || "").localeCompare(String(b.email || ""));
+    });
+    const cartes = liste.map(function (a) {
+      const estMoi = a.user_id === moi;
+      const email = a.email || "(e-mail inconnu)";
+      return (
+        '<article class="compte' + (estMoi ? " compte--moi" : "") + '" data-compte="' + echapper(a.user_id) + '">' +
+          '<div class="compte__identite">' +
+            '<div class="compte__nom"><b>' + echapper(email) + "</b>" +
+              (estMoi ? '<span class="badge badge--compte">Vous</span>' : "") +
+            "</div>" +
+            "<small>Administrateur depuis le " + echapper(formatDate(a.cree_le)) + "</small>" +
+          "</div>" +
+          '<div class="compte__actions">' +
+            (estMoi
+              ? '<button type="button" class="btn-admin-petit" data-action="aller-mdp">Changer mon mot de passe</button>'
+              : '<button type="button" class="btn-admin-petit" data-action="reset-mdp-admin" data-id="' + echapper(a.user_id) + '" data-email="' + echapper(email) + '">Nouveau mot de passe</button>' +
+                '<button type="button" class="btn-admin-petit" data-action="retirer-admin" data-id="' + echapper(a.user_id) + '" data-email="' + echapper(email) + '">Retirer les droits</button>' +
+                '<button type="button" class="btn-admin-petit compte__danger" data-action="supprimer-admin" data-id="' + echapper(a.user_id) + '" data-email="' + echapper(email) + '">Supprimer le compte</button>') +
+          "</div>" +
+        "</article>"
+      );
+    }).join("");
+
+    cible.innerHTML =
+      '<div class="admin-section__entete">' +
+        "<div><h1>Comptes <em>administrateurs.</em></h1>" +
+        "<p>Créez les comptes des personnes qui vous aident, donnez ou retirez les droits d'administration, et réinitialisez un mot de passe. Tous les administrateurs ont les mêmes droits sur la boutique.</p></div>" +
+        '<div class="admin-actions"><button type="button" class="btn btn--contour-sombre btn--admin" data-action="recharger">Actualiser</button></div>' +
+      "</div>" +
+      '<div class="comptes-grille">' +
+        '<section class="admin-bloc">' +
+          '<div class="admin-bloc__titre"><h2>Administrateurs</h2><span class="badge">' + liste.length + " compte" + (liste.length > 1 ? "s" : "") + "</span></div>" +
+          '<p class="admin-aide">Un administrateur peut gérer les commandes, les factures, les produits, les stocks, les réglages et les comptes. Les clients, eux, commandent sans créer de compte.</p>' +
+          '<div class="comptes-liste">' + (cartes || '<p class="admin-vide">Aucun administrateur trouvé.</p>') + "</div>" +
+          '<p class="admin-aide">« Retirer les droits » laisse le compte exister (la personne ne peut plus entrer dans l\'administration). « Supprimer le compte » efface aussi son accès Neon Auth : elle ne pourra plus se connecter. Vous ne pouvez pas retirer vos propres droits : demandez à un autre administrateur.</p>' +
+        "</section>" +
+        '<div class="comptes-colonne">' +
+          '<form class="admin-bloc admin-form" id="form-creer-compte" novalidate>' +
+            '<div class="admin-bloc__titre"><h2 class="compte-form__titre">Créer un compte administrateur</h2></div>' +
+            '<div class="alerte" data-form-erreur role="alert" hidden></div>' +
+            '<div class="champ"><label for="cc-nom">Nom affiché (facultatif)</label>' +
+              '<input id="cc-nom" type="text" maxlength="80" autocomplete="off" placeholder="Ex. : Aïssatou Diallo"></div>' +
+            '<div class="champ"><label for="cc-email">Adresse e-mail <span class="req">*</span></label>' +
+              '<input id="cc-email" type="email" maxlength="120" autocomplete="off" inputmode="email" placeholder="personne@exemple.com"></div>' +
+            '<div class="champ"><label for="cc-mdp">Mot de passe initial <span class="req">*</span></label>' +
+              '<div class="compte-mdp"><input id="cc-mdp" type="text" minlength="8" maxlength="72" autocomplete="new-password" spellcheck="false" placeholder="8 caractères minimum">' +
+                '<button type="button" class="btn-admin-petit" data-action="generer-mdp" data-cible="cc-mdp">Générer</button></div>' +
+              '<p class="admin-aide">Communiquez l\'e-mail et ce mot de passe à la personne : elle pourra le changer dans « Changer mon mot de passe ».</p></div>' +
+            '<div class="admin-form__pied" style="border-top:0;padding-top:4px;justify-content:flex-end">' +
+              '<button type="submit" class="btn btn--or btn--admin" data-creer-compte>Créer le compte</button>' +
+            "</div>" +
+          "</form>" +
+          '<form class="admin-bloc admin-form" id="form-promouvoir-compte" novalidate>' +
+            '<div class="admin-bloc__titre"><h2 class="compte-form__titre">Donner les droits à un compte existant</h2></div>' +
+            '<div class="alerte" data-form-erreur role="alert" hidden></div>' +
+            '<div class="champ"><label for="pc-email">E-mail du compte Neon Auth <span class="req">*</span></label>' +
+              '<input id="pc-email" type="email" maxlength="120" autocomplete="off" inputmode="email" placeholder="personne@exemple.com"></div>' +
+            '<p class="admin-aide">Pour un compte déjà créé (par exemple quelqu\'un qui s\'est inscrit lui-même) : saisissez son e-mail pour lui donner accès à l\'administration.</p>' +
+            '<div class="admin-form__pied" style="border-top:0;padding-top:4px;justify-content:flex-end">' +
+              '<button type="submit" class="btn btn--contour-sombre btn--admin" data-promouvoir-compte>Donner les droits d\'administrateur</button>' +
+            "</div>" +
+          "</form>" +
+          '<form class="admin-bloc admin-form" id="form-mon-mdp" novalidate>' +
+            '<div class="admin-bloc__titre"><h2 class="compte-form__titre" id="titre-mon-mdp">Changer mon mot de passe</h2></div>' +
+            '<div class="alerte" data-form-erreur role="alert" hidden></div>' +
+            '<div class="champ"><label for="mm-actuel">Mot de passe actuel <span class="req">*</span></label>' +
+              '<input id="mm-actuel" type="password" autocomplete="current-password" required></div>' +
+            '<div class="admin-grille-2">' +
+              '<div class="champ"><label for="mm-nouveau">Nouveau mot de passe <span class="req">*</span></label>' +
+                '<input id="mm-nouveau" type="password" autocomplete="new-password" minlength="8" required placeholder="8 caractères minimum"></div>' +
+              '<div class="champ"><label for="mm-confirmer">Confirmer <span class="req">*</span></label>' +
+                '<input id="mm-confirmer" type="password" autocomplete="new-password" minlength="8" required></div>' +
+            "</div>" +
+            '<div class="admin-form__pied" style="border-top:0;padding-top:4px;justify-content:flex-end">' +
+              '<button type="submit" class="btn btn--contour-sombre btn--admin" data-changer-mon-mdp>Changer mon mot de passe</button>' +
+            "</div>" +
+          "</form>" +
+        "</div>" +
+      "</div>";
+  }
+
+  async function creerCompteAdmin(e) {
+    if (e) e.preventDefault();
+    const form = $("#form-creer-compte");
+    if (!form) return;
+    const bouton = $("[data-creer-compte]", form);
+    afficherErreurFormulaire(form, "");
+    const nom = ($("#cc-nom", form).value || "").trim();
+    const email = ($("#cc-email", form).value || "").trim().toLowerCase();
+    const mdp = $("#cc-mdp", form).value || "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      afficherErreurFormulaire(form, "Merci d'indiquer une adresse e-mail valide.");
+      $("#cc-email", form).focus();
+      return;
+    }
+    if (mdp.length < 8) {
+      afficherErreurFormulaire(form, "Le mot de passe doit contenir au moins 8 caractères.");
+      $("#cc-mdp", form).focus();
+      return;
+    }
+    if (bouton) { bouton.disabled = true; bouton.innerHTML = '<span class="attente" aria-hidden="true"></span> Création…'; }
+    let aAnnuler = null;
+    try {
+      const cree = await appelAdminAuth("/admin/create-user", {
+        email: email,
+        password: mdp,
+        name: nom || email,
+        role: "user"
+      });
+      const userId = cree && cree.user && cree.user.id;
+      if (!userId) throw new Error("Création du compte impossible.");
+      aAnnuler = userId;
+      /* Ajoute à public.administrateurs et donne le rôle technique « admin ». */
+      await api("/rpc/promouvoir_admin", { methode: "POST", corps: { p_email: email } });
+      aAnnuler = null;
+      toast("Compte administrateur créé : " + email);
+      await rechargerComptes();
+    } catch (err) {
+      if (aAnnuler) {
+        try { await appelAdminAuth("/admin/remove-user", { userId: aAnnuler }); } catch (e2) {}
+      }
+      afficherErreurFormulaire(form, traduireErreurCompte(err));
+    } finally {
+      if (bouton) { bouton.disabled = false; bouton.textContent = "Créer le compte"; }
+    }
+  }
+
+  async function promouvoirCompteAdmin(e) {
+    if (e) e.preventDefault();
+    const form = $("#form-promouvoir-compte");
+    if (!form) return;
+    const bouton = $("[data-promouvoir-compte]", form);
+    afficherErreurFormulaire(form, "");
+    const email = ($("#pc-email", form).value || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      afficherErreurFormulaire(form, "Merci d'indiquer une adresse e-mail valide.");
+      $("#pc-email", form).focus();
+      return;
+    }
+    if (bouton) { bouton.disabled = true; bouton.innerHTML = '<span class="attente" aria-hidden="true"></span> Ajout…'; }
+    try {
+      const r = await api("/rpc/promouvoir_admin", { methode: "POST", corps: { p_email: email } });
+      $("#pc-email", form).value = "";
+      toast("Droits d'administrateur accordés à " + (r && r.email ? r.email : email));
+      await rechargerComptes();
+    } catch (err) {
+      afficherErreurFormulaire(form, traduireErreurCompte(err));
+    } finally {
+      if (bouton) { bouton.disabled = false; bouton.textContent = "Donner les droits d'administrateur"; }
+    }
+  }
+
+  async function retirerAdmin(id, email) {
+    if (!id || id === (utilisateur && utilisateur.id)) {
+      toast("Vous ne pouvez pas retirer vos propres droits d'administrateur.");
+      return;
+    }
+    const ok = window.confirm("Retirer les droits d'administrateur de " + email + " ?\n\nLe compte est conservé, mais cette personne n'aura plus accès à l'administration ni aux données de la boutique.");
+    if (!ok) return;
+    try {
+      await api("/rpc/retirer_admin", { methode: "POST", corps: { p_user_id: id } });
+      toast("Droits d'administrateur retirés : " + email);
+      await rechargerComptes();
+    } catch (err) {
+      toast(traduireErreurCompte(err));
+    }
+  }
+
+  async function supprimerAdmin(id, email) {
+    if (!id || id === (utilisateur && utilisateur.id)) {
+      toast("Vous ne pouvez pas supprimer votre propre compte.");
+      return;
+    }
+    const ok = window.confirm("Supprimer définitivement le compte de " + email + " ?\n\nCette personne ne pourra plus se connecter ni accéder à l'administration. Cette action est irréversible.");
+    if (!ok) return;
+    try {
+      await api("/rpc/retirer_admin", { methode: "POST", corps: { p_user_id: id } });
+      let supprime = true;
+      try {
+        await appelAdminAuth("/admin/remove-user", { userId: id });
+      } catch (e2) {
+        supprime = false;
+      }
+      await rechargerComptes();
+      toast(supprime
+        ? "Compte supprimé : " + email
+        : "Droits retirés, mais le compte Neon Auth de " + email + " n'a pas pu être supprimé. Réessayez.");
+    } catch (err) {
+      toast(traduireErreurCompte(err));
+    }
+  }
+
+  function formulaireResetMdp(email) {
+    return (
+      '<form id="form-reset-mdp" class="admin-form" novalidate>' +
+        '<div class="admin-form__entete">' +
+          '<h2 id="admin-modale-titre">Nouveau mot de passe <em>' + echapper(email) + "</em></h2>" +
+          "<p>Choisissez un nouveau mot de passe pour ce compte. Ses sessions ouvertes seront fermées : la personne devra se reconnecter avec le nouveau mot de passe.</p>" +
+        "</div>" +
+        '<div class="alerte" data-form-erreur role="alert" hidden></div>' +
+        '<div class="champ"><label for="rm-mdp">Nouveau mot de passe</label>' +
+          '<div class="compte-mdp"><input id="rm-mdp" type="text" minlength="8" maxlength="72" autocomplete="new-password" spellcheck="false" placeholder="8 caractères minimum" aria-describedby="rm-mdp-aide">' +
+            '<button type="button" class="btn-admin-petit" data-action="generer-mdp" data-cible="rm-mdp">Générer</button></div>' +
+          '<p class="admin-aide" id="rm-mdp-aide">8 caractères minimum. Communiquez-le à la personne concernée par un canal sûr (de vive voix ou WhatsApp).</p></div>' +
+        '<div class="champ"><label for="rm-confirmer">Confirmer le mot de passe</label>' +
+          '<input id="rm-confirmer" type="text" maxlength="72" autocomplete="new-password" spellcheck="false"></div>' +
+        '<div class="admin-form__pied">' +
+          '<div class="admin-form__pied-gauche">' +
+            '<button type="button" class="btn btn--contour-sombre btn--admin" data-fermer-admin-modale>Annuler</button>' +
+          "</div>" +
+          '<div class="admin-form__pied-droite">' +
+            '<button type="submit" class="btn btn--or btn--admin" data-enregistrer-reset-mdp>Enregistrer le mot de passe</button>' +
+          "</div>" +
+        "</div>" +
+      "</form>"
+    );
+  }
+
+  function ouvrirModalResetMdp(id, email) {
+    if (!id || !email) return;
+    reinitialisationMdp = { id: id, email: email };
+    $("#admin-modale-contenu").innerHTML = formulaireResetMdp(email);
+    ouvrirModale();
+    const champ = $("#rm-mdp");
+    if (champ) setTimeout(function () { try { champ.focus(); } catch (e) {} }, 60);
+  }
+
+  async function enregistrerResetMdp(e) {
+    if (e) e.preventDefault();
+    if (!reinitialisationMdp) return;
+    const form = $("#form-reset-mdp");
+    if (!form) return;
+    const bouton = $("[data-enregistrer-reset-mdp]", form);
+    afficherErreurFormulaire(form, "");
+    const mdp = $("#rm-mdp", form).value || "";
+    const confirmation = $("#rm-confirmer", form).value || "";
+    if (mdp.length < 8) {
+      afficherErreurFormulaire(form, "Le mot de passe doit contenir au moins 8 caractères.");
+      $("#rm-mdp", form).focus();
+      return;
+    }
+    if (mdp !== confirmation) {
+      afficherErreurFormulaire(form, "Les deux mots de passe ne correspondent pas.");
+      $("#rm-confirmer", form).focus();
+      return;
+    }
+    const cible = reinitialisationMdp;
+    if (bouton) { bouton.disabled = true; bouton.innerHTML = '<span class="attente" aria-hidden="true"></span> Enregistrement…'; }
+    try {
+      await appelAdminAuth("/admin/set-user-password", { userId: cible.id, newPassword: mdp });
+      try { await appelAdminAuth("/admin/revoke-user-sessions", { userId: cible.id }); } catch (e2) {}
+      fermerModale();
+      toast("Mot de passe réinitialisé pour " + cible.email + " — communiquez-le-lui");
+    } catch (err) {
+      afficherErreurFormulaire(form, traduireErreurCompte(err));
+      if (bouton) { bouton.disabled = false; bouton.textContent = "Enregistrer le mot de passe"; }
+    }
+  }
+
+  async function changerMonMotDePasse(e) {
+    if (e) e.preventDefault();
+    const form = $("#form-mon-mdp");
+    if (!form) return;
+    const bouton = $("[data-changer-mon-mdp]", form);
+    afficherErreurFormulaire(form, "");
+    const actuel = $("#mm-actuel", form).value || "";
+    const nouveau = $("#mm-nouveau", form).value || "";
+    const confirmation = $("#mm-confirmer", form).value || "";
+    if (!actuel) {
+      afficherErreurFormulaire(form, "Merci de saisir votre mot de passe actuel.");
+      $("#mm-actuel", form).focus();
+      return;
+    }
+    if (nouveau.length < 8) {
+      afficherErreurFormulaire(form, "Le nouveau mot de passe doit contenir au moins 8 caractères.");
+      $("#mm-nouveau", form).focus();
+      return;
+    }
+    if (nouveau !== confirmation) {
+      afficherErreurFormulaire(form, "Les deux nouveaux mots de passe ne correspondent pas.");
+      $("#mm-confirmer", form).focus();
+      return;
+    }
+    if (nouveau === actuel) {
+      afficherErreurFormulaire(form, "Le nouveau mot de passe doit être différent de l'actuel.");
+      $("#mm-nouveau", form).focus();
+      return;
+    }
+    if (bouton) { bouton.disabled = true; bouton.innerHTML = '<span class="attente" aria-hidden="true"></span> Modification…'; }
+    try {
+      await appelAdminAuth("/change-password", {
+        currentPassword: actuel,
+        newPassword: nouveau,
+        revokeOtherSessions: true
+      });
+      $("#mm-actuel", form).value = "";
+      $("#mm-nouveau", form).value = "";
+      $("#mm-confirmer", form).value = "";
+      /* Le jeton d'accès boutique peut avoir changé avec la session : on le rafraîchit. */
+      try { await rafraichirJeton(); } catch (e2) {}
+      toast("Mot de passe modifié — les autres sessions ont été déconnectées");
+    } catch (err) {
+      afficherErreurFormulaire(form, traduireErreurCompte(err));
+    } finally {
+      if (bouton) { bouton.disabled = false; bouton.textContent = "Changer mon mot de passe"; }
+    }
+  }
+
   /* ---------- Événements ---------- */
   function lierEvenements() {
     document.addEventListener("submit", function (e) {
@@ -1474,6 +1878,10 @@
       else if (formId === "form-facture") enregistrerFacture(e);
       else if (formId === "form-contact") enregistrerContact(e);
       else if (formId === "form-zones") enregistrerZones(e);
+      else if (formId === "form-creer-compte") creerCompteAdmin(e);
+      else if (formId === "form-promouvoir-compte") promouvoirCompteAdmin(e);
+      else if (formId === "form-mon-mdp") changerMonMotDePasse(e);
+      else if (formId === "form-reset-mdp") enregistrerResetMdp(e);
     });
 
     document.addEventListener("click", function (e) {
@@ -1552,6 +1960,29 @@
       }
       if (nom === "paiement-rapide") {
         changerPaiement(id, action.dataset.valeur || "paye", null);
+        return;
+      }
+      if (nom === "generer-mdp") {
+        genererMotDePasse(action.dataset.cible);
+        return;
+      }
+      if (nom === "aller-mdp") {
+        const titre = $("#titre-mon-mdp");
+        if (titre && titre.scrollIntoView) titre.scrollIntoView({ behavior: "smooth", block: "center" });
+        const champ = $("#mm-actuel");
+        if (champ) setTimeout(function () { try { champ.focus(); } catch (e) {} }, 300);
+        return;
+      }
+      if (nom === "reset-mdp-admin") {
+        ouvrirModalResetMdp(action.dataset.id, action.dataset.email);
+        return;
+      }
+      if (nom === "retirer-admin") {
+        retirerAdmin(action.dataset.id, action.dataset.email);
+        return;
+      }
+      if (nom === "supprimer-admin") {
+        supprimerAdmin(action.dataset.id, action.dataset.email);
         return;
       }
     });
