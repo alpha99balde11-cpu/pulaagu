@@ -18,7 +18,7 @@ Le site est une **page unique qui défile**, au même design que la vitrine (noi
 - **Paiement** :
   - **Espèces à la livraison** ;
   - **Orange Money** : le client envoie le montant au numéro marchand affiché et saisit la **référence** de sa transaction. La commande passe alors en paiement **« À vérifier »** ; vous la passez en **« Payé »** (ou « Refusé ») après vérification dans votre application Orange Money. Aucun paiement automatique n'est encaissé par le site.
-- **Administration** : tableau de bord, commandes (statut, paiement, recherche, filtre), produits & stocks (création, modification, activation/désactivation, suppression, coloris et stocks), réglages (coordonnées, numéro Orange Money, zones et frais de livraison).
+- **Administration** : tableau de bord, commandes (statut, paiement, recherche, filtre), produits & stocks (création, modification, activation/désactivation, suppression, coloris et stocks), réglages (coordonnées, numéro Orange Money, zones et frais de livraison), comptes administrateurs. Une **cloche d'alertes** dans la barre de l'admin prévient (message à l'écran, son et notification du navigateur si autorisée) dès qu'une nouvelle commande arrive, avec actualisation automatique toutes les 30 secondes.
 - **Négociation / remise** : sur chaque commande non annulée, le bouton **« Ajuster la facture »** permet de modifier les prix unitaires, d'accorder une **remise** (avec motif), d'ajuster les frais de livraison, puis d'envoyer au client une **facture WhatsApp** mise à jour. Voir la section 4.
 - **Robustesse** : si la connexion à la base échoue (ou si la page est ouverte directement en `file://`), la boutique bascule sur le catalogue de secours local et prépare la commande par WhatsApp. Le design et les textes restent identiques.
 
@@ -49,7 +49,7 @@ Tout le backend est chez **Neon** (PostgreSQL 18, région Francfort `aws-eu-cent
 | --- | --- |
 | **Data API** (REST, PostgREST) | `https://ep-polished-queen-bg0kzygg.apirest.c-9.eu-central-1.aws.neon.tech/neondb/rest/v1` |
 | **Neon Auth** (connexion admin) | `https://ep-polished-queen-bg0kzygg.neonauth.c-9.eu-central-1.aws.neon.tech/neondb/auth` |
-| **Stockage photos** (bucket public `produits`) | `https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/<clé>` |
+| **Stockage photos** (bucket public `produits`, 36 visuels du catalogue) | `https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/<clé>` |
 | **Code serveur** | fonctions SQL directement dans PostgreSQL (aucun serveur à héberger) |
 | **Site** | fichiers statiques publiés par GitHub Pages (`main`, racine du dépôt) |
 
@@ -112,6 +112,12 @@ Fichiers SQL de référence (à exécuter dans l'ordre) :
 | **Réglages** | Coordonnées (WhatsApp, WhatsApp affiché, Orange Money, e-mail, ville, horaires) et zones de livraison (identifiant, libellé, frais en GNF, délai) |
 | **Comptes** | Créer un compte administrateur, donner/retraiter les droits à un compte existant, réinitialiser un mot de passe (autre compte), supprimer un compte, changer son propre mot de passe |
 
+### Alertes de nouvelles commandes
+
+- Dans la barre supérieure de l'admin, une **cloche** (à droite du logo) permet d'**activer les notifications de ce navigateur** (ordinateur ou téléphone). Le navigateur demande l'autorisation ; une fois accordée, la cloche devient dorée.
+- Tant que la page d'administration est ouverte, l'application vérifie les nouvelles commandes **toutes les 30 secondes** et à chaque retour sur l'onglet. Une nouvelle commande déclenche un **message en bas de l'écran**, un **signal sonore** et une **notification du navigateur** (si autorisée), puis le tableau de bord et la liste se mettent à jour automatiquement (sans interrompre une saisie en cours).
+- Aucune configuration n'est nécessaire. En revanche, il n'y a **pas d'alerte e-mail automatique** : cela demanderait un compte chez un service d'envoi (Brevo, Resend, etc.) et une clé à protéger côté serveur. Les notifications du navigateur peuvent être limitées sur certains téléphones ; le message à l'écran s'affiche dès que la page admin est ouverte.
+
 ### Comptes administrateurs (onglet Comptes)
 
 Le compte administrateur actuel peut créer de nouveaux comptes, donner les droits à un compte Neon Auth existant, réinitialiser le mot de passe d'un autre administrateur (ses sessions sont fermées), retirer les droits d'un autre compte, supprimer un compte, et changer son propre mot de passe. Seul l'administrateur actuel voit les boutons « Retirer les droits » / « Supprimer le compte » sur les autres comptes.
@@ -134,9 +140,9 @@ Aucune quantité réelle n'a encore été fournie : la base a été remplie avec
 
 ### Photos
 
-- **Méthode simple** : collez dans le champ Photo l'adresse d'une image déjà en ligne (par exemple un fichier du dossier `detail/images/produits/`, ou une image hébergée dans le stockage Neon).
+- **Méthode simple** : collez dans le champ Photo l'adresse d'une image déjà en ligne (une image du stockage Neon, ou un fichier du dossier local `detail/images/produits/`).
 - **Téléverser une photo depuis l'ordinateur** : `npm run image -- "<fichier>" [nom-sur-le-site.jpg]` (voir section 6). La commande renvoie une adresse publique à coller dans le champ Photo de l'admin. Formats : jpg, jpeg, png, webp, avif, gif (100 Mio maximum).
-- Les photos du catalogue actuel restent dans `detail/images/produits/` (36 visuels provisoires).
+- **Les 36 visuels du catalogue sont hébergés dans le stockage Neon** (bucket public `produits`) : les produits et les catégories pointent vers `https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/<nom>.jpg`. Les originaux restent dans `detail/images/produits/` (copie de secours et images décoratives de la page) et les photos sont uniquement remplacées quand de nouvelles photos sont fournies.
 
 ---
 
@@ -185,7 +191,7 @@ neon data-api refresh-schema
 
 Notes :
 
-- `npm run seed` sans option **ne touche pas au stock** des produits déjà présents ni à leur statut actif ; il met à jour le contenu (nom, prix, description, photo…) et crée les produits manquants. `--reset-catalogue` repart de zéro (les commandes passées gardent leurs lignes).
+- `npm run seed` sans option **ne touche pas au stock** des produits déjà présents ni à leur statut actif ; il met à jour le contenu (nom, prix, description, photo…) et crée les produits manquants. `--reset-catalogue` repart de zéro (les commandes passées gardent leurs lignes). Le bucket `produits` contient déjà les 36 visuels du catalogue ; `npm run image -- list` les affiche.
 - `neon/seed/produits.json` et `neon/seed/reglages.json` sont générés à partir de `detail/js/produits.js` (catalogue de secours). En fonctionnement normal, **passez par l'administration** pour toute modification : la base fait foi.
 - Requête SQL directe possible : `neon psql` (puis `select count(*) from public.commandes;`). Pour une sauvegarde, utilisez la console Neon (restauration à un instant donné / branches) ou `pg_dump` avec `DATABASE_URL`.
 - `neon link`/`.env.local` : ne jamais committer `.env.local`, `.neon`, `ADMIN-LOGIN.local.txt` (déjà dans `.gitignore`).
@@ -198,7 +204,7 @@ Notes :
 
 - `detail/js/produits.js` contient `CONFIG`, `CATEGORIES` et `PRODUITS` (36 pièces). Il sert de **catalogue de secours hors ligne** (si la base est injoignable) et de **source du seed**. Les valeurs qui y figurent encore ne sont plus la référence une fois la base en place : les réglages vivants sont dans l'admin.
 - Les zones par défaut : `conakry` (15 000 GNF, 24 h), `regions` (45 000 GNF, 2 à 4 jours), `retrait` (0 GNF, le jour même). **Frais et délais provisoires, à valider** dans l'admin → Réglages.
-- Coordonnées par défaut : WhatsApp `224620515293` (affiché `+224 620 51 52 93`), Orange Money `620 51 52 93`, e-mail **provisoire** `contact@pulaagu.gn`, Conakry, lundi–samedi 9h–20h. À modifier dans l'admin → Réglages.
+- Coordonnées par défaut : WhatsApp `224620515293` (affiché `+224 620 51 52 93`), Orange Money `620 51 52 93`, e-mail **`alpha99.balde11@gmail.com`** (adresse réelle du compte administrateur, publiée sur la boutique en attendant une adresse professionnelle ; à modifier dans l'admin → Réglages), Conakry, lundi–samedi 9h–20h.
 - Les textes de la page (accueil, maison, engagements, FAQ, livraison) restent dans `detail/index.html`. Les compteurs de catégories et le nombre de pièces affichés viennent du catalogue chargé ; en cas de changement du nombre de produits, vérifiez les textes fixes (« 36 pièces »).
 - Catégories gérées par l'admin : `montres`, `parfums`, `coffrets`, `soins`.
 
@@ -252,32 +258,33 @@ proje boutique/
 ## 9. Mise en ligne et nom de domaine personnalisé
 
 - **Publication actuelle** : GitHub Pages sert la branche `main` à la racine du dépôt. Après un `git push`, le site est mis à jour à l'adresse <https://alpha99balde11-cpu.github.io/pulaagu/detail/index.html> (compter une minute).
-- **Nom de domaine personnalisé** (quand vous l'aurez acheté, par exemple `pulaagu.gn`) :
-  1. Configurez le domaine chez le registrar et dans GitHub (Settings → Pages → Custom domain), puis activez HTTPS. GitHub publie alors le même site sur `https://pulaagu.gn/...`.
-  2. **Ajoutez le domaine comme domaine de confiance Neon Auth**, sinon la connexion admin sera refusée depuis ce domaine :
+- **Nom de domaine personnalisé** : aucun domaine n'est encore acheté ni raccordé. Vérifié le 31/12/2026 : `pulaagu.com`, `pulaagu.fr` et `pulaagu.org` sont déjà pris (revendus ou stationnés) ; `pulaagu.gn`, `pulaagu.shop`, `pulaagu.store`, `pulaagu.net` et `pulaagu.boutique` ne répondent pas encore (probablement libres, à confirmer chez le registrar). Pour la Guinée, **`pulaagu.gn`** est le choix naturel (NIC Guinée / registraire local) ; sinon `.shop` ou `.store` s'achètent en ligne. Étapes quand le domaine est acheté (exemple `pulaagu.gn`, remplacer si autre domaine) :
+  1. **DNS chez le registrar** : pour `@` (domaine nu), quatre enregistrements `A` → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` (et optionnellement `AAAA` → `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`) ; pour `www`, un `CNAME` → `alpha99balde11-cpu.github.io`. Ne mettez pas de `CNAME` sur `@`.
+  2. **GitHub** : dépôt `pulaagu` → Settings → Pages → Custom domain : `pulaagu.gn`, puis activez **Enforce HTTPS** (certificat délivré en quelques minutes ; GitHub crée le fichier `CNAME` dans le dépôt). Le site reste à `/detail/index.html` et `/detail/admin/` : `https://pulaagu.gn/detail/index.html`.
+  3. **Ajoutez le domaine comme domaine de confiance Neon Auth**, sinon la connexion admin sera refusée depuis ce domaine :
      ```powershell
      neon neon-auth domain add https://pulaagu.gn
      neon neon-auth domain add https://www.pulaagu.gn
      neon neon-auth domain list
      ```
-     (Gardez `https://alpha99balde11-cpu.github.io` dans la liste pour l'adresse GitHub Pages et pour les scripts.)
-  3. La Data API accepte déjà toutes les origines (`*`) ; le stockage est public. Mettez à jour les liens de ce README et, si vous le souhaitez, la ligne `ORIGINE` de `neon/scripts/admin.mjs` (utilisée seulement par les scripts en ligne de commande).
-  4. Testez depuis le domaine : affichage de la boutique, passage d'une commande test, connexion à l'admin, ajustement d'une facture.
+     (Gardez `https://alpha99balde11-cpu.github.io` dans la liste pour l'ancienne adresse et pour les scripts.)
+  4. La Data API accepte déjà toutes les origines (`*`) ; le stockage est public. Mettez à jour les liens de ce README et, si vous le souhaitez, la ligne `ORIGINE` de `neon/scripts/admin.mjs` (utilisée seulement par les scripts en ligne de commande).
+  5. Testez depuis le domaine : affichage de la boutique, passage d'une commande test, connexion à l'admin, ajustement d'une facture.
 - **Sauvegarde avant mise à jour importante** : créez une branche de sauvegarde dans la console Neon.
 
 ---
 
 ## 10. Points à finaliser / valider
 
-- [ ] **Stock réel** : saisir les vraies quantités dans l'admin (actuellement 10 par produit simple et 5 par coloris, à titre provisoire).
-- [ ] **Nom de domaine** : non fourni pour l'instant ; acheter le domaine puis suivre la section 9.
-- [ ] **E-mail public** : `contact@pulaagu.gn` est provisoire — à confirmer ou remplacer dans l'admin → Réglages.
-- [ ] **Frais et délais de livraison** : Conakry 15 000 GNF / 24 h, régions 45 000 GNF / 2 à 4 jours, retrait gratuit / le jour même — à valider (cohérence avec la provenance des pièces).
+- [ ] **Stock réel** : saisir les vraies quantités dans l'admin (actuellement 10 par produit simple et 5 par coloris, à titre provisoire — seules les personnes qui gèrent la marchandise connaissent les quantités).
+- [ ] **Nom de domaine** : aucun acheté pour l'instant ; voir la section 9 (`pulaagu.gn` semble disponible). L'achat et le paiement se font chez le registrar.
+- [x] **E-mail public** : `alpha99.balde11@gmail.com` (adresse réelle, publiée sur la boutique) — remplaçable dans l'admin → Réglages dès qu'une adresse professionnelle existe.
+- [ ] **Frais et délais de livraison** : Conakry 15 000 GNF / 24 h, régions 45 000 GNF / 2 à 4 jours, retrait gratuit / le jour même — valeurs par défaut à valider dans l'admin → Réglages.
 - [ ] **Prix et prix barrés** : à vérifier dans l'admin.
-- [ ] **Alerte e-mail / notification** : non configurée ; les nouvelles commandes se consultent dans l'admin (et le tableau de bord affiche le nombre de commandes à traiter).
+- [x] **Alerte de nouvelle commande** : cloche dans l'admin → notifications du navigateur, son et message à l'écran, vérification toutes les 30 secondes (voir section 4). Pas d'alerte e-mail automatique : il faudrait un compte chez un service d'envoi (Brevo, Resend…) et une clé côté serveur.
 - [ ] **Paiement Orange Money** : vérification manuelle uniquement (pas de paiement automatique). Ne marquez « Payé » qu'après vérification sur votre compte.
 - [ ] **Textes** : relire Maison, FAQ, livraison, conditions de vente (mentions légales / CGV non incluses).
-- [ ] **Visuels** : remplacer les 36 visuels provisoires par de vraies photos si disponibles, via l'admin et `npm run image`.
+- [x] **Visuels** : les 36 photos du catalogue sont hébergées dans le stockage Neon (bucket `produits`) et servies depuis son adresse publique ; les remplacer par de nouvelles photos quand elles sont disponibles, via l'admin et `npm run image`.
 - [ ] Ne jamais publier `ADMIN-LOGIN.local.txt`, `.env.local`, `.neon`, ni les captures clients (`detail/WhatsApp Image…`, `detail/produit/`).
 
 ---
@@ -288,6 +295,6 @@ proje boutique/
 - **Mobile d'abord** : barre d'action fixe sous 760 px, menu burger sous 1120 px, modales en feuille glissante sur téléphone ; l'administration tient sur 390 px de large.
 - **Accessibilité** : contrastes élevés, libellés de formulaires, textes alternatifs, boîtes de dialogue (`role="dialog"`, `aria-modal`), fermeture par Échap, respect de `prefers-reduced-motion`.
 - **Navigateurs** : Chrome, Safari, Firefox et Edge récents (ordinateur, Android, iPhone).
-- **Limites connues** : pas de compte client (commande invité uniquement) ; pas de paiement automatique ; pas d'envoi d'e-mails ; une seule langue (français) ; une seule monnaie (GNF).
+- **Limites connues** : pas de compte client (commande invité uniquement) ; pas de paiement automatique ; pas d'envoi d'e-mails (les alertes de nouvelles commandes sont des notifications du navigateur dans l'admin) ; une seule langue (français) ; une seule monnaie (GNF).
 - **Anomalie Neon corrigée côté client** : la toute première lecture authentifiée qui suit l'émission d'un jeton peut, rarement, revenir vide un court instant ; l'admin réessaie automatiquement (`verifierAdmin`, `chargerCommandes`, `apiListe`).
 - **Coordonnées de la base** (utiles en cas d'intervention) : projet `weathered-shape-50098048`, branche `main` = `br-raspy-silence-bgkx3nvb`, endpoint `ep-polished-queen-bg0kzygg`, base `neondb`.

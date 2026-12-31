@@ -59,7 +59,7 @@
       return {};
     }
   }
-  function toast(message) {
+  function toast(message, duree) {
     let el = $(".toast");
     if (!el) {
       el = document.createElement("div");
@@ -71,7 +71,8 @@
     el.textContent = message;
     requestAnimationFrame(function () { el.classList.add("visible"); });
     clearTimeout(toast._t);
-    toast._t = setTimeout(function () { el.classList.remove("visible"); }, 3000);
+    const ms = Number(duree) > 0 ? Number(duree) : 3000;
+    toast._t = setTimeout(function () { el.classList.remove("visible"); }, ms);
   }
 
   const ICONES = {
@@ -104,6 +105,11 @@
   let expirationJeton = 0;
   let utilisateur = null;
   let minuteurJeton = null;
+  let minuteurCommandes = null;
+  let idsCommandes = {};
+  let idsSignalees = {};
+  let contexteAudio = null;
+  let surveillanceEnCours = false;
   let editionProduit = null; /* { mode: "creation"|"edition", id, variantesInitiales: [{id}] } */
   let editionFacture = null; /* { id } : commande dont la facture est en cours d'ajustement */
   let reinitialisationMdp = null; /* { id, email } : admin dont le mot de passe est réinitialisé */
@@ -231,8 +237,153 @@
     minuteurJeton = null;
   }
 
+  /* ---------- Alertes de nouvelles commandes ---------- */
+  function arreterSurveillanceCommandes() {
+    if (minuteurCommandes) {
+      clearInterval(minuteurCommandes);
+      minuteurCommandes = null;
+    }
+  }
+
+  function jouerAlerte() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!contexteAudio) contexteAudio = new AC();
+      if (contexteAudio.state === "suspended") contexteAudio.resume();
+      const t0 = contexteAudio.currentTime;
+      [880, 1174.66].forEach(function (f, i) {
+        const o = contexteAudio.createOscillator();
+        const g = contexteAudio.createGain();
+        o.type = "sine";
+        o.frequency.value = f;
+        const debut = t0 + i * 0.18;
+        g.gain.setValueAtTime(0.0001, debut);
+        g.gain.exponentialRampToValueAtTime(0.16, debut + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, debut + 0.17);
+        o.connect(g);
+        g.connect(contexteAudio.destination);
+        o.start(debut);
+        o.stop(debut + 0.18);
+      });
+    } catch (e) {}
+  }
+
+  function signalerNouvelleCommande(c) {
+    const mode = c.paiement === "orange_money" ? "Orange Money" : "espèces à la livraison";
+    toast("Nouvelle commande " + c.numero + " — " + c.client_nom + " · " + formatPrix(c.total) + " · " + mode, 9000);
+    jouerAlerte();
+    if ("Notification" in window && Notification.permission === "granted") {
+      try {
+        const n = new Notification("PULAAGU — Nouvelle commande " + c.numero, {
+          body: c.client_nom + " · " + formatPrix(c.total) + " · " + mode,
+          tag: "pulaagu-commande-" + c.id,
+          icon: "../favicon.svg"
+        });
+        n.onclick = function () {
+          try { window.focus(); } catch (e) {}
+          n.close();
+        };
+      } catch (e) {}
+    }
+  }
+
+  function majBoutonAlertes() {
+    const b = $("[data-action='alertes']");
+    if (!b) return;
+    if (!("Notification" in window)) {
+      b.hidden = true;
+      return;
+    }
+    b.hidden = false;
+    const p = Notification.permission;
+    const actif = p === "granted";
+    b.classList.toggle("est-active", actif);
+    b.setAttribute("aria-pressed", actif ? "true" : "false");
+    const titre = actif
+      ? "Alertes de nouvelles commandes activées (cliquer pour tester)"
+      : p === "denied"
+        ? "Notifications bloquées dans ce navigateur : autorisez-les dans les réglages du site"
+        : "Activer les alertes de nouvelles commandes";
+    b.title = titre;
+    b.setAttribute("aria-label", titre);
+  }
+
+  async function activerAlertes() {
+    if (!("Notification" in window)) {
+      toast("Ce navigateur ne prend pas en charge les notifications.");
+      return;
+    }
+    if (Notification.permission === "granted") {
+      toast("Alertes de nouvelles commandes déjà activées sur cet appareil.");
+      try {
+        new Notification("PULAAGU — Alertes activées", { body: "Vous serez prévenu ici à chaque nouvelle commande.", tag: "pulaagu-alertes", icon: "../favicon.svg" });
+      } catch (e) {}
+      return;
+    }
+    if (Notification.permission === "denied") {
+      toast("Notifications bloquées : autorisez-les dans les réglages du site de votre navigateur.");
+      return;
+    }
+    try {
+      const p = await Notification.requestPermission();
+      majBoutonAlertes();
+      if (p === "granted") {
+        toast("Alertes activées : vous serez prévenu à chaque nouvelle commande.");
+        try {
+          new Notification("PULAAGU — Alertes activées", { body: "Vous serez prévenu ici à chaque nouvelle commande.", tag: "pulaagu-alertes", icon: "../favicon.svg" });
+        } catch (e) {}
+      } else {
+        toast("Alertes non activées. Les nouvelles commandes restent visibles dans l'admin.");
+      }
+    } catch (e) {
+      toast("Impossible d'activer les alertes sur ce navigateur.");
+    }
+  }
+
+  function estEnSaisie() {
+    const a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+    const modale = $("#admin-modale");
+    return !!(modale && !modale.hidden);
+  }
+
+  async function verifierNouvellesCommandes() {
+    if (surveillanceEnCours || !jeton || !utilisateur || !etat.pret) return;
+    surveillanceEnCours = true;
+    try {
+      let liste;
+      try {
+        liste = await api("/commandes?select=id,numero,client_nom,total,paiement,paiement_statut,statut,cree_le&order=cree_le.desc&limit=20");
+      } catch (e) {
+        return;
+      }
+      if (!Array.isArray(liste)) return;
+      const nouvelles = [];
+      liste.slice().reverse().forEach(function (c) {
+        if (c && c.id && !idsCommandes[c.id] && !idsSignalees[c.id]) {
+          idsSignalees[c.id] = true;
+          nouvelles.push(c);
+        }
+      });
+      nouvelles.forEach(signalerNouvelleCommande);
+      const attente = liste.some(function (c) { return c && c.id && !idsCommandes[c.id]; });
+      if (attente && !estEnSaisie()) {
+        try { await rechargerEtRendre(); } catch (e) {}
+      }
+    } finally {
+      surveillanceEnCours = false;
+    }
+  }
+
+  function demarrerSurveillanceCommandes() {
+    arreterSurveillanceCommandes();
+    minuteurCommandes = setInterval(function () { verifierNouvellesCommandes(); }, 30000);
+  }
+
   function sessionExpiree() {
     arreterMinuteurJeton();
+    arreterSurveillanceCommandes();
     jeton = null;
     expirationJeton = 0;
     utilisateur = null;
@@ -242,6 +393,7 @@
   }
 
   function afficherConnexion(message) {
+    arreterSurveillanceCommandes();
     $("#admin-top").hidden = true;
     $("#vue-admin").hidden = true;
     $("#vue-connexion").hidden = false;
@@ -262,6 +414,9 @@
     $("#admin-top").hidden = false;
     $("#vue-admin").hidden = false;
     etat.pret = false;
+    idsCommandes = {};
+    idsSignalees = {};
+    majBoutonAlertes();
     rendreOnglets();
     $("#admin-contenu").innerHTML = '<div class="admin-chargement"><span class="attente" aria-hidden="true"></span> Chargement de l\'administration…</div>';
     arreterMinuteurJeton();
@@ -270,6 +425,8 @@
     }, 12 * 60 * 1000);
     chargerDonnees().then(function () {
       rendreTout();
+      majBoutonAlertes();
+      demarrerSurveillanceCommandes();
     }).catch(function (err) {
       if (jeton) {
         $("#admin-contenu").innerHTML = '<div class="alerte">' + echapper(err.message || "Chargement impossible.") +
@@ -339,6 +496,9 @@
   async function deconnexion() {
     if (!window.confirm("Se déconnecter de l'espace administrateur ?")) return;
     arreterMinuteurJeton();
+    arreterSurveillanceCommandes();
+    idsCommandes = {};
+    idsSignalees = {};
     await appelerSignOut();
     jeton = null;
     expirationJeton = 0;
@@ -464,6 +624,10 @@
   }
 
   function rendreTout() {
+    if (etat.pret) {
+      idsCommandes = {};
+      etat.commandes.forEach(function (c) { idsCommandes[c.id] = true; });
+    }
     rendreOnglets();
     const cible = $("#admin-contenu");
     if (!cible) return;
@@ -1909,6 +2073,7 @@
       const nom = action.dataset.action;
       const id = action.dataset.id;
       if (nom === "deconnexion") { deconnexion(); return; }
+      if (nom === "alertes") { activerAlertes(); return; }
       if (nom === "recharger") {
         rechargerEtRendre().then(function () { toast("Données actualisées"); }).catch(function (err) { toast(err.message || "Actualisation impossible."); });
         return;
@@ -2042,6 +2207,7 @@
         if (expirationJeton - 120 <= Math.floor(Date.now() / 1000)) {
           rafraichirJeton().catch(function () {});
         }
+        verifierNouvellesCommandes();
       }
     });
   }

@@ -98,6 +98,41 @@ body.admin-corps {
   white-space: nowrap;
 }
 
+.admin-alerte {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid rgba(247, 243, 236, 0.35);
+  background: transparent;
+  color: var(--ivoire);
+  transition: color var(--transition), border-color var(--transition), background var(--transition);
+}
+
+.admin-alerte svg {
+  width: 16px;
+  height: 16px;
+}
+
+.admin-alerte:hover {
+  border-color: var(--or);
+  color: var(--or-clair);
+}
+
+.admin-alerte.est-active {
+  border-color: var(--or);
+  color: var(--or-clair);
+  background: rgba(201, 164, 92, 0.16);
+}
+
+.admin-alerte.est-active svg {
+  fill: currentColor;
+}
+
 .admin-deconnexion {
   border-color: rgba(247, 243, 236, 0.35);
   color: var(--ivoire);

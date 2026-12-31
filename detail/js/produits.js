@@ -1,10 +1,9 @@
 /* =========================================================
-   PULAAGU — Données de la boutique (site une page)
-   Pour modifier un prix, un texte ou ajouter un produit,
-   c'est ICI que ça se passe (fichier unique).
+   PULAAGU — Catalogue de secours hors ligne (et source du seed).
+   En ligne, les prix, textes et produits se modifient dans l'admin.
 
    Coordonnées de la boutique : WhatsApp et Orange Money sont renseignés
-   ci-dessous ; l'e-mail reste à confirmer avant publication.
+   ci-dessous ; l'e-mail public est celui du compte administrateur (modifiable dans l'admin → Réglages).
    ========================================================= */
 
 const CONFIG = {
@@ -19,7 +18,7 @@ const CONFIG = {
   /* Numéro marchand Orange Money de la boutique */
   orangeMoney: "620 51 52 93",
 
-  email: "contact@pulaagu.gn",
+  email: "alpha99.balde11@gmail.com",
   ville: "Conakry, Guinée",
   horaires: "Lundi – Samedi · 9h – 20h",
 
@@ -36,25 +35,25 @@ const CATEGORIES = [
     id: "montres",
     nom: "Montres",
     tagline: "Le temps, avec caractère",
-    image: "images/produits/montre-or-rose.jpg"
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/montre-or-rose.jpg"
   },
   {
     id: "parfums",
     nom: "Parfums & flacons",
     tagline: "La signature invisible",
-    image: "images/produits/flacon-smoon.jpg"
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/flacon-smoon.jpg"
   },
   {
     id: "coffrets",
     nom: "Coffrets & écrins",
     tagline: "L'élégance bien rangée",
-    image: "images/produits/boite-montres-24.jpg"
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/boite-montres-24.jpg"
   },
   {
     id: "soins",
     nom: "Soins de l'homme",
     tagline: "Le rituel du matin",
-    image: "images/produits/gel-douche-exfoliant.jpg"
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/gel-douche-exfoliant.jpg"
   }
 ];
 
@@ -71,7 +70,7 @@ const PRODUITS = [
     prixBarre: 189000,
     badge: "Best-seller",
     vedette: true,
-    image: "images/produits/montre-or-rose.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/montre-or-rose.jpg",
     description:
       "Un chronographe habillé d'or rose et de cuir brun : la Montre Or Rose captive par son cadran profond à trois compteurs et son bracelet façon crocodile. Une pièce pensée pour les grandes occasions comme pour le quotidien.",
     details: [
@@ -91,7 +90,7 @@ const PRODUITS = [
     prixBarre: 145000,
     badge: "Nouveauté",
     vedette: true,
-    image: "images/produits/montre-kun-cognac.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/montre-kun-cognac.jpg",
     description:
       "Un boîtier carré noir, des index cuivrés et un bracelet en cuir cognac surpiqué de fils clairs : la Montre Kun Cognac impose un caractère affirmé sans jamais en faire trop. Son cadran travaille les volumes avec ses compteurs et sa date.",
     details: [
@@ -110,7 +109,7 @@ const PRODUITS = [
     prix: 89000,
     prixBarre: 110000,
     badge: "Élégance",
-    image: "images/produits/montre-acier-bicolore.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/montre-acier-bicolore.jpg",
     description:
       "La Montre Acier Bicolore se distingue par son allure souveraine : son bracelet acier bicolore or et argent épouse le poignet, tandis que le cadran noir à chiffres romains affiche le jour et la date.",
     details: [
@@ -129,7 +128,7 @@ const PRODUITS = [
     prix: 119000,
     prixBarre: 145000,
     badge: "Nouveauté",
-    image: "images/produits/montre-kun-noir.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/montre-kun-noir.jpg",
     description:
       "Tout en contraste : un boîtier carré noir, un cadran sculpté et des accents cuivrés qui attirent le regard. La Montre Kun Noir se porte avec un costume comme avec une tenue plus décontractée.",
     details: [
@@ -148,7 +147,7 @@ const PRODUITS = [
     prix: 79000,
     prixBarre: 95000,
     badge: "8 coloris",
-    image: "images/produits/montre-classique-cuir.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/montre-classique-cuir.jpg",
     description:
       "Un boîtier rond, un bracelet en cuir souple et un cadran épuré : la Montre Classique Cuir se glisse sous une chemise comme sous un polo. Huit coloris, du brun intemporel au bleu profond, pour trouver celui qui vous ressemble.",
     details: [
@@ -170,7 +169,7 @@ const PRODUITS = [
     prix: 95000,
     prixBarre: 119000,
     badge: "16 coloris",
-    image: "images/produits/montre-chrono-prestige.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/montre-chrono-prestige.jpg",
     description:
       "Bracelet en acier à maillons, cadran chronographe à trois compteurs : la Montre Chrono Prestige a l'allure des grandes montres sportives. Seize combinaisons de boîtier et de cadran, du tout doré au noir intégral.",
     details: [
@@ -197,7 +196,7 @@ const PRODUITS = [
     prix: 89000,
     prixBarre: 109000,
     badge: "20 coloris",
-    image: "images/produits/montre-sport-acier.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/montre-sport-acier.jpg",
     description:
       "Un boîtier rond au cadran travaillé, un bracelet acier : la Montre Sport Acier passe du bureau à la salle de sport sans changer d'allure. Vingt coloris, du vert émeraude à l'or rose, pour assortir montre et tenue.",
     details: [
@@ -229,7 +228,7 @@ const PRODUITS = [
     prixBarre: 169000,
     badge: "Coffret cadeau",
     vedette: true,
-    image: "images/produits/coffret-kun.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/coffret-kun.jpg",
     description:
       "La Montre Kun Noir, un bracelet de perles noires et un bracelet en cuir tressé orné d'un signe infini : trois pièces réunies dans un écrin clair, prêtes à offrir. Un ensemble coordonné qui se porte au quotidien comme le soir.",
     details: [
@@ -248,7 +247,7 @@ const PRODUITS = [
     prixBarre: 95000,
     badge: "Coffret cadeau",
     vedette: true,
-    image: "images/produits/coffret-montre-set.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/coffret-montre-set.jpg",
     description:
       "Le cadeau qui parle pour vous. Ce coffret réunit une montre à cadran noir, un bracelet de perles noires et un bracelet tressé, présentés dans un écrin noir mat.",
     details: [
@@ -267,7 +266,7 @@ const PRODUITS = [
     prix: 349000,
     prixBarre: 399000,
     badge: "Collection",
-    image: "images/produits/boite-montres-20.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/boite-montres-20.jpg",
     description:
       "Une collection de montres mérite mieux qu'un tiroir. Cet écrin en cuir PU noir, avec fenêtre transparente et serrure, range jusqu'à 20 montres sur trois niveaux : présentoir, tiroir supérieur et compartiments pour boutons de manchette ou bagues.",
     details: [
@@ -283,7 +282,7 @@ const PRODUITS = [
     sousTitre: "Cuir noir, intérieur velours, façade vitrée",
     categorie: "coffrets",
     prix: 289000,
-    image: "images/produits/boite-montres-24.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/boite-montres-24.jpg",
     description:
       "24 montres, 24 histoires. Cet écrin à l'allure de coffret de collectionneur présente chaque pièce sur un coussin clair, à l'abri de la poussière grâce à sa façade vitrée.",
     details: [
@@ -306,7 +305,7 @@ const PRODUITS = [
     prixBarre: 52000,
     badge: "Best-seller",
     vedette: true,
-    image: "images/produits/parfum-veyesi.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/parfum-veyesi.jpg",
     description:
       "Un boisé chaud et magnétique. Wilderness Man ouvre sur la fraîcheur de la lavande et de l'aloé, puis révèle un cœur de noix de coco et de miel avant de se poser sur un fond boisé, séduisant et tenace.",
     details: [
@@ -325,7 +324,7 @@ const PRODUITS = [
     prixBarre: 49000,
     badge: "Best-seller",
     vedette: true,
-    image: "images/produits/flacon-olu.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/flacon-olu.jpg",
     description:
       "Le flacon Oul Pack dans son écrin vert émeraude : un parfum de caractère, présenté dans un coffret octogonal capitonné de blanc et frappé du sceau de la maison. Une allure précieuse, à offrir ou à s'offrir.",
     details: [
@@ -344,7 +343,7 @@ const PRODUITS = [
     prixBarre: 55000,
     badge: "Nouveauté",
     vedette: true,
-    image: "images/produits/double-saints.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/double-saints.jpg",
     description:
       "Sur un velours violet, un flacon à la sphère noire et son écrin ivoire : Double Saints cultive le mystère. Un parfum d'exception, à offrir ou à s'offrir pour les soirées qui comptent.",
     details: [
@@ -363,7 +362,7 @@ const PRODUITS = [
     prixBarre: 45000,
     badge: "Édition cadeau",
     vedette: true,
-    image: "images/produits/flacon-smoon.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/flacon-smoon.jpg",
     description:
       "Ambre, or et cuir : le Flacon S Moon est un bijou de verre facetté, posé dans son coffret cadeau marron à doublure noire. Un objet de collection, à offrir ou à s'offrir.",
     details: [
@@ -381,7 +380,7 @@ const PRODUITS = [
     prix: 55000,
     prixBarre: 65000,
     badge: "Coffret",
-    image: "images/produits/oul-pack-prestige.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/oul-pack-prestige.jpg",
     description:
       "Le coffret le plus complet de la gamme Oul Pack : le parfum 50 ml, son sac cadeau noir et or, sa boîte et un vaporisateur de voyage assorti. Une présentation prête à offrir.",
     details: [
@@ -399,7 +398,7 @@ const PRODUITS = [
     prix: 45000,
     prixBarre: 55000,
     badge: "Écrin collector",
-    image: "images/produits/oul-pack-ambre.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/oul-pack-ambre.jpg",
     description:
       "Un écrin à la façade architecturale qui s'ouvre sur un flacon ambré à facettes. Oul Pack Ambre est une pièce de collection autant qu'un parfum.",
     details: [
@@ -416,7 +415,7 @@ const PRODUITS = [
     categorie: "parfums",
     prix: 45000,
     prixBarre: 55000,
-    image: "images/produits/oul-pack-or.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/oul-pack-or.jpg",
     description:
       "Un flacon noir posé dans un écrin de satin doré, coiffé d'un bouchon cristal : Oul Pack Or est le plus précieux de la ligne.",
     details: [
@@ -433,7 +432,7 @@ const PRODUITS = [
     categorie: "parfums",
     prix: 39000,
     prixBarre: 49000,
-    image: "images/produits/oul-pack-ivoire.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/oul-pack-ivoire.jpg",
     description:
       "Un écrin ivoire à médaillon, un flacon aux reflets ambrés et un bouchon noir et or : Oul Pack Ivoire joue la douceur et la lumière.",
     details: [
@@ -450,7 +449,7 @@ const PRODUITS = [
     categorie: "parfums",
     prix: 39000,
     prixBarre: 49000,
-    image: "images/produits/oul-pack-noir.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/oul-pack-noir.jpg",
     description:
       "Tout en sobriété : un étui noir mat, un flacon noir et or et une assise cylindrique. Oul Pack Noir est l'accord parfait entre discrétion et présence.",
     details: [
@@ -466,7 +465,7 @@ const PRODUITS = [
     sousTitre: "50 ml — coffret noir & or",
     categorie: "parfums",
     prix: 34000,
-    image: "images/produits/flacon-derun-noir.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/flacon-derun-noir.jpg",
     description:
       "Un coffret noir et or qui ne passe pas inaperçu. Le flacon Derun 50 ml, son écrin cylindrique et son sac assorti forment un ensemble complet, pensé pour offrir et pour impressionner.",
     details: [
@@ -482,7 +481,7 @@ const PRODUITS = [
     sousTitre: "50 ml — verre doré, bouchon en bois",
     categorie: "parfums",
     prix: 32000,
-    image: "images/produits/flacon-derun-carre.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/flacon-derun-carre.jpg",
     description:
       "Un flacon carré au verre doré translucide et au bouchon en bois : la signature Derun. Sa silhouette architecturale en fait une pièce de collection autant qu'un écrin à parfum.",
     details: [
@@ -498,7 +497,7 @@ const PRODUITS = [
     sousTitre: "50 ml — verre carré, bouchon doré, écrin beige",
     categorie: "parfums",
     prix: 35000,
-    image: "images/produits/flacon-gabry.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/flacon-gabry.jpg",
     description:
       "Un flacon carré en verre transparent, un bouchon doré massif et un écrin beige minimaliste : Gabry est l'écrin idéal pour votre parfum, ou une belle pièce à collectionner.",
     details: [
@@ -515,7 +514,7 @@ const PRODUITS = [
     categorie: "parfums",
     prix: 32000,
     badge: "Personnalisable",
-    image: "images/produits/flacon-soleil.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/flacon-soleil.jpg",
     description:
       "Un flacon carré au verre ambré, coiffé d'un bouchon doré, présenté sur un plateau de laiton. Sa zone d'étiquette peut être personnalisée à votre marque ou à votre prénom.",
     details: [
@@ -531,7 +530,7 @@ const PRODUITS = [
     sousTitre: "Flacon cylindrique en verre — personnalisable",
     categorie: "parfums",
     prix: 29000,
-    image: "images/produits/flacon-prestige.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/flacon-prestige.jpg",
     description:
       "Un flacon cylindrique en verre transparent, proposé en 30, 50 ou 100 ml et personnalisable. Présenté dans son écrin clair, il fait aussi son effet comme objet de décoration.",
     details: [
@@ -548,7 +547,7 @@ const PRODUITS = [
     categorie: "parfums",
     prix: 45000,
     prixBarre: 55000,
-    image: "images/produits/flacons-colores.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/flacons-colores.jpg",
     description:
       "Six flacons en verre coloré — vert, rouge, jaune, ambre, violet et turquoise — avec leurs bouchons boule noirs. Un lot joyeux pour créer vos propres parfums ou décorer une coiffeuse.",
     details: [
@@ -566,7 +565,7 @@ const PRODUITS = [
     prix: 95000,
     prixBarre: 115000,
     badge: "Collection",
-    image: "images/produits/collection-meryam.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/collection-meryam.jpg",
     description:
       "Douze flacons aux formes et aux teintes différentes, réunis sur un présentoir en bois : la Collection Meryam est une vitrine à elle seule. Pour les amateurs de beaux flacons comme pour les créateurs de parfums.",
     details: [
@@ -583,7 +582,7 @@ const PRODUITS = [
     categorie: "parfums",
     prix: 25000,
     prixBarre: 32000,
-    image: "images/produits/warmkiss.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/warmkiss.jpg",
     description:
       "Une eau de toilette légère et lumineuse, à porter chaque jour sans y penser. Son flacon carré en verre transparent et son vaporisateur argenté lui donnent une allure simple et élégante.",
     details: [
@@ -600,7 +599,7 @@ const PRODUITS = [
     categorie: "parfums",
     prix: 39000,
     prixBarre: 49000,
-    image: "images/produits/magnetic-blue.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/magnetic-blue.jpg",
     description:
       "Un flacon bleu profond à bouchon sphère argenté, un étui bleu et turquoise : Magnetic Blue s'adresse à l'homme qui aime les sillages frais et affirmés. 100 ml pour durer.",
     details: [
@@ -617,7 +616,7 @@ const PRODUITS = [
     categorie: "parfums",
     prix: 39000,
     prixBarre: 49000,
-    image: "images/produits/black-man.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/black-man.jpg",
     description:
       "Noir de bout en bout, rehaussé d'un cadre rouge : Black Man assume un caractère intense. Une eau de parfum homme de 100 ml, pour les soirées et les grandes occasions.",
     details: [
@@ -637,7 +636,7 @@ const PRODUITS = [
     sousTitre: "Grains purifiants — corps & visage, 350 ml",
     categorie: "soins",
     prix: 69000,
-    image: "images/produits/gel-douche-exfoliant.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/gel-douche-exfoliant.jpg",
     description:
       "Un nettoyant 2-en-1 pour le corps et le visage. Ses grains purifiants éliminent les cellules mortes et laissent la peau lisse, nette et revigorée — le rituel idéal après le sport.",
     details: [
@@ -654,7 +653,7 @@ const PRODUITS = [
     categorie: "soins",
     prix: 79000,
     badge: "Nouveau",
-    image: "images/produits/gel-douche-3en1.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/gel-douche-3en1.jpg",
     description:
       "Un seul geste pour le corps, les cheveux et le visage. Sa formule énergisante nettoie en douceur, rafraîchit et régule l'excès de sébum — pour une sensation de propreté et de fraîcheur qui dure toute la journée.",
     details: [
@@ -671,7 +670,7 @@ const PRODUITS = [
     categorie: "soins",
     prix: 29000,
     prixBarre: 35000,
-    image: "images/produits/deodorant-go-fresh.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/deodorant-go-fresh.jpg",
     description:
       "Un déodorant à la senteur fraîche et verte, pensé pour tenir toute la journée. Sa formule anti-transpirante protège efficacement sans lourdeur, avec une sensation de peau hydratée.",
     details: [
@@ -687,7 +686,7 @@ const PRODUITS = [
     sousTitre: "Spray corps anti-sueur — 150 ml",
     categorie: "soins",
     prix: 29000,
-    image: "images/produits/deodorant-chypre.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/deodorant-chypre.jpg",
     description:
       "Un spray corps « body stop sweat » au parfum frais et boisé. Sans alcool, il convainc par sa tenue jusqu'à 24 heures et ne laisse ni traces ni voiles blancs sur les vêtements.",
     details: [
@@ -703,7 +702,7 @@ const PRODUITS = [
     sousTitre: "Spray corps sans traces — 150 ml",
     categorie: "soins",
     prix: 29000,
-    image: "images/produits/deodorant-bois-sombre.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/deodorant-bois-sombre.jpg",
     description:
       "Un flacon sombre à l'effet bois et un parfum boisé affirmé. Le Déodorant Bois Sombre ne laisse ni résidus, ni salissures, ni taches sur les vêtements.",
     details: [
@@ -721,7 +720,7 @@ const PRODUITS = [
     prix: 129000,
     prixBarre: 169000,
     badge: "Coffret",
-    image: "images/produits/deodorant-collection.jpg",
+    image: "https://br-raspy-silence-bgkx3nvb.storage.c-9.eu-central-1.aws.neon.tech/produits/deodorant-collection.jpg",
     description:
       "Six sprays déodorants aux senteurs différentes : fraîcheur glacée, note dorée, exotique, tentation sombre, noire et épicée. Une collection à partager ou à alterner selon l'humeur et les occasions.",
     details: [
